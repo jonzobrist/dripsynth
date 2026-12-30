@@ -15,9 +15,11 @@ const HIDES: [Hide; 5] = [
 
 /// `blow` is how high the spout goes, `warm` its colour, and `tail` where the tail swings.
 fn draw_whale(mut fb: [u32], c: Canvas, m: Mood, blow: f32, warm: f32, tail: f32) {
-    let z = skin(c.skin).screen
-    let coat = skin(c.skin).coat
-    let hide = HIDES[std.num.clamp(c.skin, 0, 4).to_u64()]
+    let z = c.screen()
+    let coat = c.style().coat
+    let hide = if c.theme == ORIGINAL { HIDES[std.num.clamp(c.skin, 0, 4).to_u64()] } else {
+        Hide { light: coat.glass[0], dark: mix(coat.glass[0], coat.face, 0.55), belly: coat.band, groove: coat.cups[1] }
+    }
     let s = c.s
     let x = MASCOT_X - 6.0
     let floor = MASCOT_Y + 52.0

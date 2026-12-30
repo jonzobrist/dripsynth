@@ -6,11 +6,12 @@ const LID: Rgb = rgb(48.0, 39.0, 35.0)
 const FOIL: Rgb = rgb(73.0, 61.0, 55.0)
 
 fn dx_case(mut fb: [u32], c: Canvas) {
-    let k = skin(DX)
+    let k = c.style()
     let z = k.panel
+    let u = c.suit()
     soft_box(mut fb, c, 50.0, 80.0, 1100.0, 646.0, 14.0, 40.0, k.dark, 0.5)
     soft_box(mut fb, c, 38.0, 36.0, 1124.0, 678.0, 9.0, 7.0, k.dark, 0.5)
-    lit_box(mut fb, c, 38.0, 28.0, 1124.0, 680.0, 9.0, LID, rgb(34.0, 28.0, 26.0), 0.35)
+    lit_box(mut fb, c, 38.0, 28.0, 1124.0, 680.0, 9.0, c.tint(LID, u.body[0]), c.tint(rgb(34.0, 28.0, 26.0), u.body[1]), 0.35)
     // the fold between the lid and the keyboard
     fill_box(mut fb, c, 38.0, 553.0, 1124.0, 2.0, 0.0, k.dark, 0.7)
     fill_box(mut fb, c, 38.0, 555.0, 1124.0, 1.0, 0.0, z.light, 0.12)
@@ -45,7 +46,7 @@ fn dx_case(mut fb: [u32], c: Canvas) {
     }
 
     // the morph's slot, with a scale
-    fill_box(mut fb, c, 640.0, 106.0, 496.0, 68.0, 5.0, FOIL, 1.0)
+    fill_box(mut fb, c, 640.0, 106.0, 496.0, 68.0, 5.0, c.tint(FOIL, u.cells[0]), 1.0)
     fill_box(mut fb, c, 640.0, 106.0, 248.0, 5.0, 2.0, z.deep, 1.0)
     fill_box(mut fb, c, 888.0, 106.0, 248.0, 5.0, 2.0, z.warm, 1.0)
     for i in 0..41 {
@@ -62,7 +63,7 @@ fn dx_case(mut fb: [u32], c: Canvas) {
     if !c.solo { text_end(mut fb, c, "voices", 276.0, 318.0, 5.4, 1.2, z.ink, 1.0) }
     solo_words(mut fb, c, z.light, 1.0, z.ink, 318.0)
     if c.solo {
-        fill_box(mut fb, c, 1058.0, 114.0, 58.0, 18.0, 0.0, FOIL, 1.0)
+        fill_box(mut fb, c, 1058.0, 114.0, 58.0, 18.0, 0.0, c.tint(FOIL, u.cells[0]), 1.0)
         cutoff_word(mut fb, c, 129.0, z.light)
     }
     text(mut fb, c, either(c, "chorus", "mod to"), 1077.0, 318.0, 5.4, 1.2, z.ink, 1.0)
@@ -90,16 +91,16 @@ fn dx_case(mut fb: [u32], c: Canvas) {
 
 fn dx_frame(mut fb: [u32], c: Canvas, x: f32, w: f32, col: Rgb, name: view str) {
     fill_box(mut fb, c, x, 306.0, w, 164.0, 5.0, col, 0.9)
-    fill_box(mut fb, c, x + 1.6, 307.6, w - 3.2, 160.8, 4.0, rgb(43.0, 35.0, 32.0), 1.0)
+    fill_box(mut fb, c, x + 1.6, 307.6, w - 3.2, 160.8, 4.0, c.tint(rgb(43.0, 35.0, 32.0), c.panel().ink), 1.0)
     fill_box(mut fb, c, x, 306.0, w, 17.5, 5.0, col, 1.0)
     fill_box(mut fb, c, x, 313.0, w, 10.5, 0.0, col, 1.0)
-    text(mut fb, c, name, x + 14.0, 318.6, 6.6, 1.5, skin(DX).panel.ink, 1.0)
+    text(mut fb, c, name, x + 14.0, 318.6, 6.6, 1.5, c.panel().ink, 1.0)
 }
 
 /// A flat key under foil, with a red light in its corner.
 fn dx_key(mut fb: [u32], c: Canvas, w: Widget, tone: Rgb, k: Look, lit: bool) {
-    let z = skin(DX).panel
-    let night = skin(DX).dark
+    let z = c.panel()
+    let night = c.shadow()
     fill_box(mut fb, c, w.x, w.y, w.w, w.h, 4.0, rgb(16.0, 13.0, 12.0), 1.0)
     fill_box(mut fb, c, w.x + 1.4, w.y + 1.4, w.w - 2.8, w.h - 2.8, 3.2, shade(tone, (if lit { 0.34 } else { 0.0 }) + k.hover * 0.18 - k.press * 0.3, night), 1.0)
     // the raised edge of the foil
@@ -111,12 +112,12 @@ fn dx_key(mut fb: [u32], c: Canvas, w: Widget, tone: Rgb, k: Look, lit: bool) {
 }
 
 fn dx_widget(mut fb: [u32], c: Canvas, w: Widget, k: Look) {
-    let z = skin(DX).panel
-    let night = skin(DX).dark
+    let z = c.panel()
+    let night = c.shadow()
     let cx = w.x + w.w * 0.5
     let cy = w.y + w.h * 0.5
     let on = k.lit > 0.5
-    let teal = rgb(24.0, 150.0, 138.0)
+    let teal = c.tint(rgb(24.0, 150.0, 138.0), z.deep)
     match w.kind {
         // no knobs here: a red number, and a row of lights
         .Knob => {
@@ -167,39 +168,39 @@ fn dx_widget(mut fb: [u32], c: Canvas, w: Widget, k: Look) {
             solo_mark(mut fb, c, w, k, cx, cy + 3.0, z.light)
         }
         .Chorus => {
-            dx_key(mut fb, c, w, rgb(176.0, 104.0, 112.0), k, on)
+            dx_key(mut fb, c, w, c.tint(rgb(176.0, 104.0, 112.0), z.warm), k, on)
             chorus_mark(mut fb, c, cx - 1.0, cy + 2.0, w.index, z.ink)
         }
         .Play => {
-            dx_key(mut fb, c, w, if on { teal } else { rgb(176.0, 104.0, 112.0) }, k, on)
+            dx_key(mut fb, c, w, if on { teal } else { c.tint(rgb(176.0, 104.0, 112.0), z.warm) }, k, on)
             play_mark(mut fb, c, cx, cy + 1.0, on, z.ink)
         }
         .Cycle => {
             let n = choice(k.value, 4)
-            dx_key(mut fb, c, w, if w.param == P_ARP { rgb(176.0, 104.0, 112.0) } else { rgb(104.0, 126.0, 182.0) }, k, false)
+            dx_key(mut fb, c, w, if w.param == P_ARP { c.tint(rgb(176.0, 104.0, 112.0), z.warm) } else { c.tint(rgb(104.0, 126.0, 182.0), z.soft) }, k, false)
             cycle_words(mut fb, c, w, n, 0.0, z.ink, rgb(255.0, 240.0, 220.0))
         }
         .Step => {
             let pitch = choice(k.value, 26)
-            dx_key(mut fb, c, w, if (w.index / 4) % 2 == 0 { teal } else { rgb(18.0, 116.0, 108.0) }, k, on)
+            dx_key(mut fb, c, w, if (w.index / 4) % 2 == 0 { teal } else { c.tint(rgb(18.0, 116.0, 108.0), mix(z.deep, z.ink, 0.25)) }, k, on)
             let y = if pitch > 0 { w.y + w.h - 10.0 - (pitch - 1).to_f32() / 24.0 * (w.h - 20.0) } else { w.y + w.h - 10.0 }
             if pitch > 0 {
                 line(mut fb, c, cx, w.y + w.h - 7.0, cx, y, 6.0, z.ink, 0.28)
-                fill_box(mut fb, c, cx - 12.0, y - 2.2, 24.0, 4.4, 1.0, z.light, 1.0)
+                fill_box(mut fb, c, cx - 12.0, y - 2.2, 24.0, 4.4, 1.0, c.tint(z.light, z.ink), 1.0)
             } else {
                 fill_box(mut fb, c, cx - 4.0, y - 1.0, 8.0, 2.0, 0.5, z.ink, 0.5)
             }
         }
         .Grid => {
-            dx_key(mut fb, c, w, rgb(176.0, 104.0, 112.0), k, on)
+            dx_key(mut fb, c, w, c.tint(rgb(176.0, 104.0, 112.0), z.warm), k, on)
             grow_mark(mut fb, c, cx, cy + 1.0, z.ink)
         }
         .Menu => {
-            dx_key(mut fb, c, w, rgb(104.0, 126.0, 182.0), k, false)
-            menu_mark(mut fb, c, cx, cy + 0.8, z.light, if on { z.hot } else { z.light })
+            dx_key(mut fb, c, w, c.tint(rgb(104.0, 126.0, 182.0), z.soft), k, false)
+            menu_mark(mut fb, c, cx, cy + 0.8, c.tint(z.light, z.ink), if on { z.hot } else { z.light })
         }
         .Octave => {
-            dx_key(mut fb, c, w, rgb(104.0, 126.0, 182.0), k, false)
+            dx_key(mut fb, c, w, c.tint(rgb(104.0, 126.0, 182.0), z.soft), k, false)
             line(mut fb, c, cx - 5.5, cy, cx + 5.5, cy, 2.2, z.ink, 1.0)
             if w.index > 0 { line(mut fb, c, cx, cy - 5.5, cx, cy + 5.5, 2.2, z.ink, 1.0) }
         }

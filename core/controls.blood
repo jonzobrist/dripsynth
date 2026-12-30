@@ -6,7 +6,7 @@ namespace drip
 pub struct Look { value: f32, press: f32, hover: f32, lit: f32, key: i32 }
 
 pub fn draw_widget(mut fb: [u32], full: Canvas, i: u64, k: Look) {
-    let w = widget(i, full.skin, full.solo)
+    let w = painted_widget(i, full.skin, full.solo, full.panel())
     let room = reach(w, full.skin)
     let c = full.clip(w.x - room, w.y - room, w.w + room * 2.0, w.h + room * 2.0 + 1.0)
     let cx = w.x + w.w * 0.5
@@ -18,8 +18,8 @@ pub fn draw_widget(mut fb: [u32], full: Canvas, i: u64, k: Look) {
         WALNUT => return walnut_widget(mut fb, c, w, k)
         _ => {}
     }
-    let z = skin(DRIP).panel
-    let night = skin(DRIP).dark
+    let z = c.panel()
+    let night = c.shadow()
     match w.kind {
         .Knob => draw_knob(mut fb, c, cx, cy, w.w * 0.5, w.tone, k)
         .Slider => {
@@ -34,11 +34,11 @@ pub fn draw_widget(mut fb: [u32], full: Canvas, i: u64, k: Look) {
         .Voice => {
             let on = k.lit > 0.5
             cap(mut fb, c, w.x, w.y, w.w, w.h, 12.0, if on { z.hot } else { z.light }, k)
-            voice_icon(mut fb, c, w.index, cx, cy + k.press * 1.5, if on { z.light } else { z.ink })
+            voice_icon(mut fb, c, w.index, cx, cy + k.press * 1.5, if on { c.tint(z.light, z.ink) } else { z.ink })
         }
         .Chorus => {
             let on = k.lit > 0.5
-            cap(mut fb, c, w.x, w.y, w.w, w.h, 12.0, if on { z.warm } else { Rgb { r: 92.0, g: 10.0, b: 24.0 } }, k)
+            cap(mut fb, c, w.x, w.y, w.w, w.h, 12.0, if on { z.warm } else { c.tint(Rgb { r: 92.0, g: 10.0, b: 24.0 }, z.ink) }, k)
             let ink = if on { z.deep } else { z.soft }
             let y = cy + k.press * 1.5
             if w.index == 1 {
@@ -69,10 +69,10 @@ pub fn draw_widget(mut fb: [u32], full: Canvas, i: u64, k: Look) {
         .Wave | .Range | .Toggle => {
             let on = k.lit > 0.5
             let sends = w.index >= 3 && w.kind == .Toggle
-            let tone = if on { if sends { z.warm } else if w.index == 2 && w.kind == .Toggle { w.tone } else { z.hot } } else if sends { Rgb { r: 92.0, g: 10.0, b: 24.0 } } else { z.light }
+            let tone = if on { if sends { z.warm } else if w.index == 2 && w.kind == .Toggle { w.tone } else { z.hot } } else if sends { c.tint(Rgb { r: 92.0, g: 10.0, b: 24.0 }, z.ink) } else { z.light }
             cap(mut fb, c, w.x, w.y, w.w, w.h, if w.h < 30.0 { 10.0 } else { 12.0 }, tone, k)
             if w.h < 30.0 { return release_words(mut fb, c, w, on, k.press * 1.5, z.ink, z.hot) }
-            solo_mark(mut fb, c, w, k, cx, cy + k.press * 1.5, if sends { if on { z.deep } else { z.soft } } else if on { z.light } else { z.ink })
+            solo_mark(mut fb, c, w, k, cx, cy + k.press * 1.5, if sends { if on { z.deep } else { z.soft } } else if on { c.tint(z.light, z.ink) } else { z.ink })
         }
         .Cycle => {
             let n = choice(k.value, 4)
@@ -87,7 +87,7 @@ pub fn draw_widget(mut fb: [u32], full: Canvas, i: u64, k: Look) {
         .Step => {
             let pitch = choice(k.value, 26)
             let now = k.lit > 0.5
-            let base = if (w.index / 4) % 2 == 0 { z.light } else { Rgb { r: 255.0, g: 222.0, b: 212.0 } }
+            let base = if (w.index / 4) % 2 == 0 { z.light } else { c.tint(Rgb { r: 255.0, g: 222.0, b: 212.0 }, z.soft) }
             cap(mut fb, c, w.x, w.y, w.w, w.h, 12.0, if now { z.warm } else { base }, k)
             let y = if pitch > 0 { w.y + w.h - 10.0 - (pitch - 1).to_f32() / 24.0 * (w.h - 20.0) } else { w.y + w.h - 10.0 }
             if pitch > 0 {
@@ -128,8 +128,7 @@ pub fn draw_widget(mut fb: [u32], full: Canvas, i: u64, k: Look) {
 
 /// A soft plastic button.
 fn cap(mut fb: [u32], c: Canvas, x: f32, y: f32, w: f32, h: f32, r: f32, tone: Rgb, k: Look) {
-    let z = skin(c.skin).panel
-    let night = skin(c.skin).dark
+    let night = c.shadow()
     let down = k.press * 2.0
     let t = shade(tone, k.hover * 0.12 - k.press * 0.06, night)
     fill_box(mut fb, c, x, y + 2.5, w, h, r, shade(tone, -0.42, night), 1.0)
@@ -137,8 +136,7 @@ fn cap(mut fb: [u32], c: Canvas, x: f32, y: f32, w: f32, h: f32, r: f32, tone: R
 }
 
 fn draw_disc(mut fb: [u32], c: Canvas, cx: f32, cy: f32, r: f32, tone: Rgb, hover: f32) {
-    let z = skin(c.skin).panel
-    let night = skin(c.skin).dark
+    let night = c.shadow()
     let s = c.s
     let face = r * 0.83
     paint(mut fb, c, cx - r - 1.0, cy - r - 1.0, cx + r + 1.0, cy + r + 2.0) { x, y =>
@@ -156,26 +154,26 @@ fn draw_disc(mut fb: [u32], c: Canvas, cx: f32, cy: f32, r: f32, tone: Rgb, hove
 }
 
 fn draw_knob(mut fb: [u32], c: Canvas, cx: f32, cy: f32, r: f32, tone: Rgb, k: Look) {
-    let z = skin(c.skin).panel
-    let night = skin(c.skin).dark
+    let z = c.panel()
+    let night = c.shadow()
     draw_disc(mut fb, c, cx, cy, r, tone, k.hover)
     let a = (k.value * 270.0 - 225.0) * 0.017453293
     let dx = std.f32.cos(a)
     let dy = std.f32.sin(a)
     let dark = tone.r < 100.0 || tone.g < 100.0
-    let ink = if dark { z.light } else { z.ink }
+    let ink = c.tint(if dark { z.light } else { z.ink }, if brightness(tone) > 105.0 { night } else { z.light })
     line(mut fb, c, cx + dx * r * 0.34, cy + dy * r * 0.34, cx + dx * r * 0.7, cy + dy * r * 0.7, r * 0.12, ink, 1.0)
 }
 
 /// The big drop you push from glass to velvet.
 fn draw_morph(mut fb: [u32], c: Canvas, cx: f32, cy: f32, k: Look) {
-    let z = skin(c.skin).panel
-    let night = skin(c.skin).dark
+    let z = c.panel()
+    let night = c.shadow()
     let r = 29.0
     soft_box(mut fb, c, cx - r + 5.0, cy - r + 10.0, r * 2.0 - 10.0, r * 2.0 - 8.0, r - 5.0, 9.0, Rgb { r: 60.0, g: 0.0, b: 10.0 }, 0.6)
     draw_disc(mut fb, c, cx, cy, r, z.light, k.hover)
-    let ice = Rgb { r: 255.0, g: 120.0, b: 108.0 }
-    let col = mix(ice, Rgb { r: 128.0, g: 8.0, b: 28.0 }, k.value)
+    let ice = c.tint(Rgb { r: 255.0, g: 120.0, b: 108.0 }, mix(z.cool, z.ink, 0.4))
+    let col = mix(ice, c.tint(Rgb { r: 128.0, g: 8.0, b: 28.0 }, z.ink), k.value)
     if c.solo { return cutoff_mark(mut fb, c, cx, cy, col) }
     draw_drop(mut fb, c, cx, cy + 5.0, 9.4, col, 1.0)
     ellipse(mut fb, c, cx - 3.6, cy + 5.0, 1.7, 3.6, z.light, 0.9 - k.value * 0.65)

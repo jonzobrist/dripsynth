@@ -2,7 +2,7 @@
 namespace drip
 
 fn juno_case(mut fb: [u32], c: Canvas) {
-    let k = skin(c.skin)
+    let k = c.style()
     let z = k.panel
     juno_body(mut fb, c)
     fill_box(mut fb, c, SCREEN_X - 3.0, SCREEN_Y - 3.0, SCREEN_W + 6.0, SCREEN_H + 6.0, 9.0, rgb(16.0, 17.0, 19.0), 1.0)
@@ -80,31 +80,31 @@ fn juno_case(mut fb: [u32], c: Canvas) {
 
 fn juno_strip(mut fb: [u32], c: Canvas, x0: f32, x1: f32, col: Rgb, name: view str) {
     fill_box(mut fb, c, x0, 306.0, x1 - x0 - 1.6, 16.5, 2.0, col, 1.0)
-    text_mid(mut fb, c, name, (x0 + x1) * 0.5, 317.4, 5.8, 1.3, rgb(255.0, 255.0, 252.0), 1.0)
-    if x1 < 1130.0 && x1 != 538.0 { fill_box(mut fb, c, x1 - 1.6, 324.0, 1.6, 141.0, 0.0, skin(c.skin).panel.light, 0.22) }
+    text_mid(mut fb, c, name, (x0 + x1) * 0.5, 317.4, 5.8, 1.3, c.tint(rgb(255.0, 255.0, 252.0), c.panel().ink), 1.0)
+    if x1 < 1130.0 && x1 != 538.0 { fill_box(mut fb, c, x1 - 1.6, 324.0, 1.6, 141.0, 0.0, c.panel().light, 0.22) }
 }
 
 /// A small square button with a lamp at its top.
 fn juno_key(mut fb: [u32], c: Canvas, w: Widget, tone: Rgb, k: Look, lit: bool) -> f32 {
-    let z = skin(c.skin).panel
-    let night = skin(c.skin).dark
+    let z = c.panel()
+    let night = c.shadow()
     let down = k.press * 2.2
     fill_box(mut fb, c, w.x, w.y + 2.6, w.w, w.h, 3.0, shade(tone, -0.55, night), 1.0)
     lit_box(mut fb, c, w.x, w.y + down, w.w, w.h - 0.6, 3.0, shade(tone, 0.14 + k.hover * 0.2, night), shade(tone, -0.08, night), 0.7)
     let x = w.x + w.w * 0.5
     let y = w.y + 7.0 + down
     if lit { glow(mut fb, c, x, y, 11.0, z.hot, 0.75) }
-    fill_box(mut fb, c, x - 5.0, y - 2.0, 10.0, 4.0, 2.0, if lit { rgb(255.0, 74.0, 52.0) } else { rgb(74.0, 24.0, 22.0) }, 1.0)
+    fill_box(mut fb, c, x - 5.0, y - 2.0, 10.0, 4.0, 2.0, if lit { c.tint(rgb(255.0, 74.0, 52.0), z.hot) } else { c.tint(rgb(74.0, 24.0, 22.0), z.ink) }, 1.0)
     down
 }
 
 fn juno_widget(mut fb: [u32], c: Canvas, w: Widget, k: Look) {
-    let z = skin(c.skin).panel
-    let night = skin(c.skin).dark
+    let z = c.panel()
+    let night = c.shadow()
     let cx = w.x + w.w * 0.5
     let cy = w.y + w.h * 0.5
     let on = k.lit > 0.5
-    let grey = rgb(206.0, 204.0, 197.0)
+    let grey = c.tint(rgb(206.0, 204.0, 197.0), z.light)
     match w.kind {
         .Knob => {
             let r = w.w * 0.5 - 1.0
@@ -147,7 +147,7 @@ fn juno_widget(mut fb: [u32], c: Canvas, w: Widget, k: Look) {
             voice_icon(mut fb, c, w.index, cx, cy + 5.4 + y, z.ink)
         }
         .Wave | .Range | .Toggle => {
-            let tone = if w.kind == .Wave { grey } else if w.kind == .Range { z.warm } else if w.index < 3 { rgb(96.0, 158.0, 212.0) } else { rgb(232.0, 122.0, 58.0) }
+            let tone = if w.kind == .Wave { grey } else if w.kind == .Range { z.warm } else if w.index < 3 { c.tint(rgb(96.0, 158.0, 212.0), z.cool) } else { c.tint(rgb(232.0, 122.0, 58.0), z.hot) }
             if w.h < 30.0 {
                 let down = k.press * 2.2
                 fill_box(mut fb, c, w.x, w.y + 2.6, w.w, w.h, 3.0, shade(tone, -0.55, night), 1.0)
@@ -158,7 +158,7 @@ fn juno_widget(mut fb: [u32], c: Canvas, w: Widget, k: Look) {
             solo_mark(mut fb, c, w, k, cx, cy + 5.4 + y, z.ink)
         }
         .Chorus => {
-            let y = juno_key(mut fb, c, w, if w.index == 1 { z.warm } else { rgb(232.0, 122.0, 58.0) }, k, on)
+            let y = juno_key(mut fb, c, w, if w.index == 1 { z.warm } else { c.tint(rgb(232.0, 122.0, 58.0), z.hot) }, k, on)
             chorus_mark(mut fb, c, cx, cy + 5.0 + y, w.index, z.ink)
         }
         .Play => {
@@ -168,7 +168,7 @@ fn juno_widget(mut fb: [u32], c: Canvas, w: Widget, k: Look) {
         .Cycle => {
             let n = choice(k.value, 4)
             let down = k.press * 2.2
-            let tone = if w.param == P_ARP { grey } else { rgb(96.0, 158.0, 212.0) }
+            let tone = if w.param == P_ARP { grey } else { c.tint(rgb(96.0, 158.0, 212.0), z.cool) }
             fill_box(mut fb, c, w.x, w.y + 2.6, w.w, w.h, 3.0, shade(tone, -0.55, night), 1.0)
             lit_box(mut fb, c, w.x, w.y + down, w.w, w.h - 0.6, 3.0, shade(tone, 0.14 + k.hover * 0.2, night), shade(tone, -0.08, night), 0.7)
             cycle_words(mut fb, c, w, n, down, z.ink, rgb(224.0, 40.0, 30.0))
@@ -176,10 +176,10 @@ fn juno_widget(mut fb: [u32], c: Canvas, w: Widget, k: Look) {
         .Step => {
             let pitch = choice(k.value, 26)
             let tone = match w.index / 4 {
-                0 => rgb(222.0, 219.0, 210.0)
+                0 => c.tint(rgb(222.0, 219.0, 210.0), z.light)
                 1 => z.warm
-                2 => rgb(232.0, 122.0, 58.0)
-                _ => rgb(96.0, 158.0, 212.0)
+                2 => c.tint(rgb(232.0, 122.0, 58.0), z.hot)
+                _ => c.tint(rgb(96.0, 158.0, 212.0), z.cool)
             }
             let down = juno_key(mut fb, c, w, tone, k, on)
             let low = w.y + w.h - 9.0 + down
@@ -200,20 +200,21 @@ fn juno_widget(mut fb: [u32], c: Canvas, w: Widget, k: Look) {
             menu_mark(mut fb, c, cx, y, z.ink, z.hot)
         }
         .Octave => {
-            let y = cy + 4.0 + juno_key(mut fb, c, w, rgb(96.0, 158.0, 212.0), k, false)
+            let y = cy + 4.0 + juno_key(mut fb, c, w, c.tint(rgb(96.0, 158.0, 212.0), z.cool), k, false)
             line(mut fb, c, cx - 5.5, y, cx + 5.5, y, 2.2, z.ink, 1.0)
             if w.index > 0 { line(mut fb, c, cx, y - 5.5, cx, y + 5.5, 2.2, z.ink, 1.0) }
         }
-        .Key => piano_key(mut fb, c, w, k, rgb(255.0, 176.0, 96.0))
+        .Key => piano_key(mut fb, c, w, k, c.tint(rgb(255.0, 176.0, 96.0), z.hot))
         _ => {}
     }
 }
 
 fn juno_body(mut fb: [u32], c: Canvas) {
-    let k = skin(c.skin)
+    let k = c.style()
+    let u = c.suit()
     soft_box(mut fb, c, 50.0, 80.0, 1100.0, 646.0, 14.0, 40.0, k.dark, 0.5)
     soft_box(mut fb, c, 38.0, 36.0, 1124.0, 678.0, 10.0, 7.0, k.dark, 0.5)
-    lit_box(mut fb, c, 38.0, 28.0, 1124.0, 680.0, 10.0, rgb(66.0, 68.0, 73.0), rgb(47.0, 49.0, 53.0), 0.4)
+    lit_box(mut fb, c, 38.0, 28.0, 1124.0, 680.0, 10.0, c.tint(rgb(66.0, 68.0, 73.0), u.body[0]), c.tint(rgb(47.0, 49.0, 53.0), u.body[1]), 0.4)
     // darker cheeks at both ends
     lit_box(mut fb, c, 38.0, 28.0, 15.0, 680.0, 7.0, rgb(38.0, 39.0, 42.0), rgb(28.0, 29.0, 32.0), 0.4)
     lit_box(mut fb, c, 1147.0, 28.0, 15.0, 680.0, 7.0, rgb(38.0, 39.0, 42.0), rgb(28.0, 29.0, 32.0), 0.4)

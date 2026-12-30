@@ -75,6 +75,7 @@ fn Panel.open_sheet(mut p: Panel, which: i32) {
     if which == 1 { return p.open_library() }
     if which >= ADVANCED { return p.open_advanced(which) }
     p.open = which
+    if which == MENU { p.themes = 0 }
     p.over = 0
     p.hand = 0
     p.stale = 1
@@ -398,7 +399,7 @@ fn Panel.draw_heard(p: Panel, mut fb: [u32], c: Canvas, z: Palette) {
 }
 
 fn Panel.draw_settings(p: Panel, mut fb: [u32], full: Canvas) {
-    let z = skin(full.skin).screen
+    let z = full.screen()
     let c = full.clip(SHEET_X - 4.0, SHEET_Y - 4.0, SHEET_W + 8.0, SHEET_H + 8.0)
     draw_sheet(mut fb, c, z)
     p.draw_sheet_top(mut fb, c, z, "settings")

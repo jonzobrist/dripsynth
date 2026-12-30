@@ -1,4 +1,4 @@
-/// The skins: four ways to dress the same panel. Each has its own colours here, and its own case
+/// The skins: five ways to dress the same panel. Each has its own colours here, and its own case
 /// and controls in a file of its own. A skin never changes the sound.
 namespace drip
 
@@ -101,7 +101,7 @@ pub fn skin(i: i32) -> Skin { SKINS[std.num.clamp(i, 0, SKIN_COUNT - 1).to_u64()
 pub fn has_piano(i: i32) -> bool { i == DX || i == JUNO || i == WALNUT }
 
 fn draw_case(mut fb: [u32], c: Canvas) {
-    let z = skin(c.skin)
+    let z = c.style()
     paint(mut fb, c, 0.0, 0.0, PANEL_W + 1.0, PANEL_H + 1.0) { x, y =>
         (mix(z.table[0], z.table[1], ramp(1.0, 0.1, length((x - 600.0) / 640.0, (y - 370.0) / 430.0))), 1.0)
     }
@@ -201,7 +201,7 @@ fn cycle_words(mut fb: [u32], c: Canvas, w: Widget, n: i32, down: f32, ink: Rgb,
 /// A piano key. `glow` colours it while it sounds.
 fn piano_key(mut fb: [u32], c: Canvas, w: Widget, k: Look, glow: Rgb) {
     let black = is_black(w.index.to_u64())
-    let night = skin(c.skin).dark
+    let night = c.shadow()
     let down = k.press * 2.4
     let cx = w.x + w.w * 0.5
     let lit = unit(k.lit * 1.4)
@@ -211,12 +211,12 @@ fn piano_key(mut fb: [u32], c: Canvas, w: Widget, k: Look, glow: Rgb) {
         lit_box(mut fb, c, w.x, w.y - 6.0, w.w, w.h + 6.0, 4.0, shade(tone, 0.03, night), shade(tone, 0.05, night), 0.3)
         // the top of the key, and the slope at its front
         lit_box(mut fb, c, w.x + 3.4, w.y - 6.0, w.w - 6.8, w.h - 6.0 + down * 1.6, 3.4, shade(tone, 0.2, night), shade(tone, 0.12, night), 0.6)
-        draw_code(mut fb, c, k.key, cx, w.y + w.h - 22.0 + down, 5.8, 1.2, skin(c.skin).panel.light, 0.8)
+        draw_code(mut fb, c, k.key, cx, w.y + w.h - 22.0 + down, 5.8, 1.2, c.panel().light, 0.8)
         return
     }
     let tone = mix(shade(w.tone, k.hover * 0.3 - k.press * 0.05, night), glow, lit * 0.6)
     fill_box(mut fb, c, w.x, w.y - 6.0, w.w, w.h + 6.0, 4.0, shade(tone, -0.34, night), 1.0)
     lit_box(mut fb, c, w.x, w.y - 6.0, w.w, w.h + 1.0 + down, 4.0, shade(tone, -0.1, night), shade(tone, 0.06, night), 0.45)
-    draw_code(mut fb, c, k.key, cx, w.y + w.h - 16.0 + down, 6.2, 1.3, skin(c.skin).panel.ink, 0.55)
-    if w.index % 12 == 0 { fill_circle(mut fb, c, cx, w.y + w.h - 34.0 + down, 2.4, skin(c.skin).panel.hot, 1.0) }
+    draw_code(mut fb, c, k.key, cx, w.y + w.h - 16.0 + down, 6.2, 1.3, c.panel().ink, 0.55)
+    if w.index % 12 == 0 { fill_circle(mut fb, c, cx, w.y + w.h - 34.0 + down, 2.4, c.panel().hot, 1.0) }
 }

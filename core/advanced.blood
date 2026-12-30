@@ -368,7 +368,7 @@ fn Panel.draw_dial(p: Panel, mut fb: [u32], c: Canvas, z: Palette, i: u64) {
 }
 
 fn Panel.draw_advanced(p: Panel, mut fb: [u32], full: Canvas, tele: [f32]) {
-    let z = skin(full.skin).screen
+    let z = full.screen()
     let c = full.clip(SHEET_X - 4.0, SHEET_Y - 4.0, SHEET_W + 8.0, SHEET_H + 8.0)
     draw_sheet(mut fb, c, z)
     let tabs = if p.open == ADVANCED { PAGES } else { 0 }

@@ -321,8 +321,8 @@ fn draw_code(mut fb: [u32], c: Canvas, code: i32, x: f32, y: f32, size: f32, wei
 
 /// The computer keys for the octaves, under the two buttons.
 fn Panel.draw_octave_keys(p: Panel, mut fb: [u32], c: Canvas) {
-    let z = skin(c.skin).panel
-    for i in 0..2 { draw_code(mut fb, c, p.rules[S_KEYS + K_DOWN + i], 87.0 + i.to_f32() * 48.0, 660.0, 5.8, 1.2, if c.skin == PLASTIC { z.deep } else { z.soft }, 0.85) }
+    let z = c.panel()
+    for i in 0..2 { draw_code(mut fb, c, p.rules[S_KEYS + K_DOWN + i], 87.0 + i.to_f32() * 48.0, 660.0, 5.8, 1.2, if c.white_case() { z.deep } else { z.soft }, 0.85) }
 }
 
 /// What a slot does, in as few letters as fit.

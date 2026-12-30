@@ -2,19 +2,23 @@
 namespace drip
 
 fn plastic_case(mut fb: [u32], c: Canvas) {
-    let k = skin(PLASTIC)
+    let k = c.style()
     let z = k.panel
-    let line_col = rgb(204.0, 208.0, 208.0)
-    let bed = rgb(207.0, 211.0, 211.0)
+    let u = c.suit()
+    let ink = c.tint(z.ink, z.light)
+    let muted = c.tint(z.deep, z.soft)
+    let tray = c.tint(rgb(229.0, 232.0, 231.0), z.ink)
+    let line_col = c.tint(rgb(204.0, 208.0, 208.0), u.cells[0])
+    let bed = c.tint(rgb(207.0, 211.0, 211.0), u.bed)
     soft_box(mut fb, c, 58.0, 74.0, 1084.0, 652.0, 40.0, 44.0, k.dark, 0.3)
     soft_box(mut fb, c, 42.0, 38.0, 1116.0, 674.0, 24.0, 8.0, k.dark, 0.32)
-    fill_box(mut fb, c, 40.0, 34.0, 1120.0, 676.0, 24.0, rgb(196.0, 200.0, 200.0), 1.0)
-    lit_box(mut fb, c, 40.0, 30.0, 1120.0, 675.0, 24.0, rgb(243.0, 244.0, 242.0), rgb(233.0, 235.0, 233.0), 0.5)
+    fill_box(mut fb, c, 40.0, 34.0, 1120.0, 676.0, 24.0, c.tint(rgb(196.0, 200.0, 200.0), z.deep), 1.0)
+    lit_box(mut fb, c, 40.0, 30.0, 1120.0, 675.0, 24.0, c.tint(rgb(243.0, 244.0, 242.0), u.body[0]), c.tint(rgb(233.0, 235.0, 233.0), u.body[1]), 0.5)
 
-    fill_box(mut fb, c, SCREEN_X - 1.5, SCREEN_Y - 1.0, SCREEN_W + 3.0, SCREEN_H + 4.0, 15.5, rgb(255.0, 255.0, 255.0), 1.0)
-    fill_box(mut fb, c, SCREEN_X - 1.5, SCREEN_Y - 2.0, SCREEN_W + 3.0, SCREEN_H + 3.0, 15.5, rgb(176.0, 181.0, 182.0), 1.0)
+    fill_box(mut fb, c, SCREEN_X - 1.5, SCREEN_Y - 1.0, SCREEN_W + 3.0, SCREEN_H + 4.0, 15.5, c.tint(WHITE, u.cells[0]), 1.0)
+    fill_box(mut fb, c, SCREEN_X - 1.5, SCREEN_Y - 2.0, SCREEN_W + 3.0, SCREEN_H + 3.0, 15.5, c.tint(rgb(176.0, 181.0, 182.0), u.bed), 1.0)
     draw_glass(mut fb, c)
-    name_words(mut fb, c, z.ink, z.deep)
+    name_words(mut fb, c, ink, muted)
 
     // the speaker: a round one, so the rows are shorter at the ends
     for gy in 0..6 {
@@ -22,13 +26,13 @@ fn plastic_case(mut fb: [u32], c: Canvas) {
             let x = 958.0 + gx.to_f32() * 7.2
             let y = 55.0 + gy.to_f32() * 7.4
             if box_distance(x, y, 1022.8, 73.5, 65.5, 19.5, 19.5) > 0.0 { continue }
-            fill_circle(mut fb, c, x, y + 0.8, 2.3, rgb(255.0, 255.0, 255.0), 1.0)
+            fill_circle(mut fb, c, x, y + 0.8, 2.3, c.tint(WHITE, u.cells[0]), 1.0)
             fill_circle(mut fb, c, x, y, 2.2, z.ink, 1.0)
         }
     }
 
     // the morph's groove
-    fill_box(mut fb, c, 640.0, 107.5, 496.0, 68.0, 34.0, rgb(255.0, 255.0, 255.0), 1.0)
+    fill_box(mut fb, c, 640.0, 107.5, 496.0, 68.0, 34.0, c.tint(WHITE, u.cells[0]), 1.0)
     fill_box(mut fb, c, 640.0, 106.0, 496.0, 68.0, 34.0, bed, 1.0)
     for i in 0..23 {
         let t = i.to_f32() / 22.0
@@ -36,16 +40,16 @@ fn plastic_case(mut fb: [u32], c: Canvas) {
         fill_circle(mut fb, c, 674.0 + t * 428.0, 140.0, if mid { 4.2 } else { 2.2 }, mix(z.cool, z.warm, t), 1.0)
     }
 
-    lit_box(mut fb, c, 64.0, 306.0, 474.0, 164.0, 14.0, rgb(229.0, 232.0, 231.0), rgb(229.0, 232.0, 231.0), 0.0)
-    fill_box(mut fb, c, 548.0, 306.0, 588.0, 164.0, 14.0, rgb(58.0, 62.0, 66.0), 1.0)
+    lit_box(mut fb, c, 64.0, 306.0, 474.0, 164.0, 14.0, tray, tray, 0.0)
+    fill_box(mut fb, c, 548.0, 306.0, 588.0, 164.0, 14.0, c.tint(rgb(58.0, 62.0, 66.0), z.deep), 1.0)
     fill_circle(mut fb, c, 86.0, 322.0, 4.4, z.cool, 1.0)
-    text(mut fb, c, either(c, "glass", "oscillators"), 96.0, 326.0, 7.6, 1.6, z.ink, 1.0)
-    if !c.solo { text_end(mut fb, c, "voices", 276.0, 326.0, 5.4, 1.1, z.deep, 1.0) }
+    text(mut fb, c, either(c, "glass", "oscillators"), 96.0, 326.0, 7.6, 1.6, ink, 1.0)
+    if !c.solo { text_end(mut fb, c, "voices", 276.0, 326.0, 5.4, 1.1, muted, 1.0) }
     fill_circle(mut fb, c, 568.0, 322.0, 4.4, z.warm, 1.0)
     text(mut fb, c, either(c, "velvet", "mixer"), 578.0, 326.0, 7.6, 1.6, z.light, 1.0)
     text(mut fb, c, either(c, "chorus", "mod to"), 1077.0, 326.0, 5.4, 1.1, z.soft, 1.0)
-    solo_words(mut fb, c, z.ink, 1.0, z.soft, 326.0)
-    cutoff_word(mut fb, c, 125.0, z.ink)
+    solo_words(mut fb, c, ink, 1.0, z.soft, 326.0)
+    cutoff_word(mut fb, c, 125.0, ink)
 
     // the keys lie in two shallow trays
     fill_box(mut fb, c, 367.0, 481.0, 774.0, 73.0, 13.0, bed, 1.0)
@@ -61,14 +65,14 @@ fn plastic_case(mut fb: [u32], c: Canvas) {
                 let r = w.w * 0.5 + 3.6
                 for t in 0..3 {
                     let a = (t.to_f32() * 135.0 - 225.0) * 0.017453293
-                    fill_circle(mut fb, c, cx + std.f32.cos(a) * r, cy + std.f32.sin(a) * r, 1.2, z.deep, 1.0)
+                    fill_circle(mut fb, c, cx + std.f32.cos(a) * r, cy + std.f32.sin(a) * r, 1.2, muted, 1.0)
                 }
                 soft_box(mut fb, c, cx - r + 7.0, cy - r + 14.0, r * 2.0 - 12.0, r * 2.0 - 12.0, r - 6.0, 6.0, k.dark, 0.34)
-                text_mid(mut fb, c, widget_name(i, c), cx, w.y + w.h + 15.0, 5.8, 1.15, z.ink, 1.0)
+                text_mid(mut fb, c, widget_name(i, c), cx, w.y + w.h + 15.0, 5.8, 1.15, ink, 1.0)
             }
             .Slider => {
-                fill_box(mut fb, c, cx - 2.2, w.y, 4.4, w.h, 2.2, rgb(24.0, 26.0, 29.0), 1.0)
-                for t in 0..5 { line(mut fb, c, cx + 7.0, w.y + 8.0 + t.to_f32() * 20.0, cx + 9.0, w.y + 8.0 + t.to_f32() * 20.0, 1.0, z.deep, 0.9) }
+                fill_box(mut fb, c, cx - 2.2, w.y, 4.4, w.h, 2.2, c.tint(rgb(24.0, 26.0, 29.0), k.dark), 1.0)
+                for t in 0..5 { line(mut fb, c, cx + 7.0, w.y + 8.0 + t.to_f32() * 20.0, cx + 9.0, w.y + 8.0 + t.to_f32() * 20.0, 1.0, muted, 0.9) }
                 text_mid(mut fb, c, widget_name(i, c), cx, 454.0, 5.6, 1.15, z.light, 1.0)
             }
             .Voice | .Wave | .Range | .Toggle | .Chorus | .Cycle | .Octave | .Menu => soft_box(mut fb, c, w.x + 1.0, w.y + 4.0, w.w - 2.0, w.h - 1.0, 7.0, 3.0, k.dark, 0.3)
@@ -76,13 +80,13 @@ fn plastic_case(mut fb: [u32], c: Canvas) {
             _ => {}
         }
     }
-    octave_words(mut fb, c, z.ink)
-    for k in 0..4 { fill_circle(mut fb, c, 202.0 + KEY_GAPS[k] * 56.6, 587.0, 2.6, z.deep, 0.8) }
+    octave_words(mut fb, c, ink)
+    for k in 0..4 { fill_circle(mut fb, c, 202.0 + KEY_GAPS[k] * 56.6, 587.0, 2.6, muted, 0.8) }
 }
 
 /// A flat key with a crisp edge below. It goes down by the height of that edge.
 fn plastic_key(mut fb: [u32], c: Canvas, w: Widget, tone: Rgb, k: Look) -> f32 {
-    let night = skin(PLASTIC).dark
+    let night = c.shadow()
     let down = k.press * 2.6
     let r = std.f32.min(8.0, w.h * 0.3)
     fill_box(mut fb, c, w.x, w.y + 3.0, w.w, w.h, r, shade(tone, -0.36, night), 1.0)
@@ -92,7 +96,7 @@ fn plastic_key(mut fb: [u32], c: Canvas, w: Widget, tone: Rgb, k: Look) -> f32 {
 
 /// The shallow round dent for a fingertip.
 fn dent(mut fb: [u32], c: Canvas, x: f32, y: f32, r: f32, tone: Rgb) {
-    let night = skin(PLASTIC).dark
+    let night = c.shadow()
     let s = c.s
     paint(mut fb, c, x - r - 1.0, y - r - 1.0, x + r + 1.0, y + r + 1.0) { px, py =>
         let t = unit((py - y) / r * 0.5 + 0.5)
@@ -101,8 +105,8 @@ fn dent(mut fb: [u32], c: Canvas, x: f32, y: f32, r: f32, tone: Rgb) {
 }
 
 fn plastic_widget(mut fb: [u32], c: Canvas, w: Widget, k: Look) {
-    let z = skin(PLASTIC).panel
-    let night = skin(PLASTIC).dark
+    let z = c.panel()
+    let night = c.shadow()
     let cx = w.x + w.w * 0.5
     let cy = w.y + w.h * 0.5
     let on = k.lit > 0.5
@@ -110,7 +114,7 @@ fn plastic_widget(mut fb: [u32], c: Canvas, w: Widget, k: Look) {
         .Knob => {
             let r = w.w * 0.5 - 1.0
             let pale = w.tone.r > 200.0 && w.tone.b > 200.0
-            let ink = if pale { z.hot } else { rgb(255.0, 255.0, 255.0) }
+            let ink = c.tint(if pale { z.hot } else { WHITE }, if brightness(w.tone) > 105.0 { night } else { z.light })
             fill_circle(mut fb, c, cx, cy + 3.0, r, shade(w.tone, -0.34, night), 1.0)
             fill_circle(mut fb, c, cx, cy, r, shade(w.tone, -0.08, night), 1.0)
             fill_circle(mut fb, c, cx, cy, r * 0.86, shade(w.tone, k.hover * 0.2, night), 1.0)
@@ -129,18 +133,19 @@ fn plastic_widget(mut fb: [u32], c: Canvas, w: Widget, k: Look) {
         .Morph => {
             let x = w.x + 34.0 + k.value * (w.w - 68.0)
             soft_box(mut fb, c, x - 23.0, cy - 16.0, 46.0, 46.0, 23.0, 5.0, night, 0.3)
-            fill_circle(mut fb, c, x, cy + 2.6, 28.0, rgb(182.0, 187.0, 188.0), 1.0)
+            fill_circle(mut fb, c, x, cy + 2.6, 28.0, c.tint(rgb(182.0, 187.0, 188.0), z.soft), 1.0)
             fill_circle(mut fb, c, x, cy - 0.6, 28.0, shade(z.light, k.hover * 0.5, night), 1.0)
             fill_circle(mut fb, c, x, cy - 0.6, 15.0, mix(z.cool, z.warm, k.value), 1.0)
-            if c.solo { return cutoff_mark(mut fb, c, x, cy - 0.6, z.light) }
+            let mark = c.tint(z.light, night)
+            if c.solo { return cutoff_mark(mut fb, c, x, cy - 0.6, mark) }
             // two waves in one: round on the glass side, a tooth on the velvet side
-            smile(mut fb, c, x - 4.0, cy - 0.6, 3.4, 2.2, true, z.light, 1.0)
-            line(mut fb, c, x - 0.4, cy - 0.6, x + 6.6, cy - 5.0, 2.2, z.light, 1.0)
-            line(mut fb, c, x + 6.6, cy - 5.0, x + 6.6, cy + 2.6, 2.2, z.light, 1.0)
+            smile(mut fb, c, x - 4.0, cy - 0.6, 3.4, 2.2, true, mark, 1.0)
+            line(mut fb, c, x - 0.4, cy - 0.6, x + 6.6, cy - 5.0, 2.2, mark, 1.0)
+            line(mut fb, c, x + 6.6, cy - 5.0, x + 6.6, cy + 2.6, 2.2, mark, 1.0)
         }
         .Voice => {
             let y = plastic_key(mut fb, c, w, if on { z.cool } else { z.light }, k)
-            voice_icon(mut fb, c, w.index, cx, cy + y - 0.4, if on { z.light } else { z.ink })
+            voice_icon(mut fb, c, w.index, cx, cy + y - 0.4, if on { c.tint(z.light, night) } else { z.ink })
         }
         .Chorus => {
             let y = plastic_key(mut fb, c, w, if on { z.warm } else { rgb(98.0, 103.0, 108.0) }, k)
@@ -150,14 +155,14 @@ fn plastic_widget(mut fb: [u32], c: Canvas, w: Widget, k: Look) {
             let tone = if on { z.hot } else { z.light }
             fill_circle(mut fb, c, cx, cy + 3.0, 27.0, shade(tone, -0.36, night), 1.0)
             fill_circle(mut fb, c, cx, cy + k.press * 2.4 - 0.4, 27.0, shade(tone, k.hover * 0.3, night), 1.0)
-            play_mark(mut fb, c, cx, cy + k.press * 2.4 - 0.4, on, if on { z.light } else { z.hot })
+            play_mark(mut fb, c, cx, cy + k.press * 2.4 - 0.4, on, if on { c.tint(z.light, night) } else { c.tint(z.hot, z.ink) })
         }
         .Wave | .Range | .Toggle => {
             let sends = w.kind == .Toggle && w.index >= 3
             let small = w.h < 30.0
             let y = plastic_key(mut fb, c, w, if on { if sends { z.warm } else if small { z.ink } else { z.cool } } else if sends { rgb(98.0, 103.0, 108.0) } else { z.light }, k)
             if small { return release_words(mut fb, c, w, on, y, if on { z.light } else { z.ink }, z.warm) }
-            solo_mark(mut fb, c, w, k, cx, cy + y - 0.4, if sends { if on { z.ink } else { z.light } } else if on { z.light } else { z.ink })
+            solo_mark(mut fb, c, w, k, cx, cy + y - 0.4, if sends { if on { z.ink } else { z.light } } else if on { c.tint(z.light, night) } else { z.ink })
         }
         .Cycle => {
             let n = choice(k.value, 4)
@@ -166,20 +171,20 @@ fn plastic_widget(mut fb: [u32], c: Canvas, w: Widget, k: Look) {
         }
         .Step => {
             let pitch = choice(k.value, 26)
-            let base = if (w.index / 4) % 2 == 0 { z.light } else { rgb(226.0, 229.0, 229.0) }
+            let base = if (w.index / 4) % 2 == 0 { z.light } else { c.tint(rgb(226.0, 229.0, 229.0), z.soft) }
             let down = plastic_key(mut fb, c, w, if on { z.hot } else { base }, k)
             let y = down + (if pitch > 0 { w.y + w.h - 10.0 - (pitch - 1).to_f32() / 24.0 * (w.h - 20.0) } else { w.y + w.h - 10.0 })
             if pitch > 0 {
-                let bar = if on { z.light } else { z.ink }
+                let bar = if on { c.tint(z.light, night) } else { z.ink }
                 line(mut fb, c, cx, w.y + w.h - 9.0 + down, cx, y, 2.0, bar, 0.22)
-                fill_box(mut fb, c, cx - 11.0, y - 3.4, 22.0, 6.8, 3.4, if on { z.light } else { z.hot }, 1.0)
+                fill_box(mut fb, c, cx - 11.0, y - 3.4, 22.0, 6.8, 3.4, if on { c.tint(z.light, night) } else { c.tint(z.hot, z.ink) }, 1.0)
             } else {
                 fill_circle(mut fb, c, cx, y, 1.8, z.ink, 0.35)
             }
         }
         .Grid => {
             let y = cy + plastic_key(mut fb, c, w, if on { z.ink } else { z.light }, k)
-            grow_mark(mut fb, c, cx, y, if on { z.light } else { z.hot })
+            grow_mark(mut fb, c, cx, y, if on { z.light } else { c.tint(z.hot, z.ink) })
         }
         .Menu => {
             let y = cy + plastic_key(mut fb, c, w, if on { z.ink } else { z.light }, k)
@@ -192,7 +197,7 @@ fn plastic_widget(mut fb: [u32], c: Canvas, w: Widget, k: Look) {
         }
         .Key => {
             let black = is_black(w.index.to_u64())
-            let tone = if k.lit > 0.75 { z.hot } else if k.lit > 0.25 { rgb(255.0, 168.0, 132.0) } else if black { rgb(66.0, 70.0, 74.0) } else { w.tone }
+            let tone = if k.lit > 0.75 { z.hot } else if k.lit > 0.25 { c.tint(rgb(255.0, 168.0, 132.0), z.warm) } else if black { c.tint(rgb(66.0, 70.0, 74.0), mix(z.ink, z.light, 0.16)) } else { w.tone }
             let y = plastic_key(mut fb, c, w, tone, k)
             dent(mut fb, c, cx, cy + y - 0.4, if black { 19.0 } else { 21.0 }, tone)
             let ink = if k.lit > 0.25 || !black { z.ink } else { z.light }

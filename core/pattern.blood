@@ -732,7 +732,7 @@ fn Panel.move_playhead(p: Panel, mut fb: [u32], back: [u32], c: Canvas, tele: [f
         }
         restore(mut fb, back, r)
         p.draw_advanced(mut fb, r, tele)
-        if p.skin == DX { draw_crystals(mut fb, r) }
+        if c.crystals() { draw_crystals(mut fb, r) }
         count = add_rect(mut rects, count, r)
     }
     count

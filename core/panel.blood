@@ -28,6 +28,8 @@ const EV_BOOK: i32 = 14
 const EV_DEEP_BEGIN: i32 = 15
 const EV_DEEP_END: i32 = 16
 const EV_BEND: i32 = 17
+const EV_THEME: i32 = 18
+const EV_LINK_THEME: i32 = 19
 
 /// Something the panel tells its host: a parameter moved, or a note started or stopped.
 @repr(C)
@@ -65,6 +67,11 @@ pub struct Panel {
     /// Which skin it wears, and which one is in `back`, plus one.
     skin: i32,
     worn: i32,
+    theme: i32,
+    desktop: [u32; 5],
+    /// Whether the themes tab is open, and whether the host can ask for colors.toml.
+    themes: i32,
+    can_link: i32,
     // the sheet that is open: 1 for the library, 2 for the settings, 3 for the advanced panel, 4 for the sequencer
     open: i32,
     tab: i32,
@@ -595,7 +602,7 @@ fn Panel.mood(p: Panel, tele: [f32]) -> Mood {
 
 fn Panel.draw_screen(p: Panel, mut fb: [u32], full: Canvas, tele: [f32]) {
     let c = full.clip(SCREEN_X + 4.0, SCREEN_Y + 4.0, SCREEN_W - 8.0, SCREEN_H - 8.0)
-    let z = skin(c.skin).screen
+    let z = c.screen()
     // One leaves before the other comes, so their words never overlap.
     let viewing = unit(p.focus_in * 2.2 - 1.15)
     let resting = unit(1.0 - p.focus_in * 2.2)
@@ -679,7 +686,7 @@ fn Panel.look(p: Panel, i: u64) -> Look {
 pub fn Panel.frame(mut p: Panel, mut fb: [u32], mut back: [u32], w: i32, h: i32, dt: f32, tele: [f32], mut rects: [i32]) -> i32 {
     let size = (w.to_i64() * h.to_i64()).to_u64()
     if w < 16 || h < 16 || fb.len() < size || back.len() < size || tele.len() < TELEMETRY || rects.len() < 440 { return 0 }
-    let c = canvas(w, h, p.skin)
+    let c = p.surface(w, h)
     let solo = soloing(p)
     c.solo = solo
     c.four = layering(p)
@@ -815,7 +822,7 @@ fn Panel.frame_end(mut p: Panel, mut fb: [u32], back: [u32], c: Canvas, fresh: b
             let r = if whole { c.clip(SHEET_X - 4.0, SHEET_Y - 4.0, SHEET_W + 8.0, SHEET_H + 8.0) } else if p.open == MENU { p.menu_part(c) } else if p.leaf() == G_MONO { c.clip(SHEET_X, 262.0, SHEET_W, 208.0) } else { c.clip(694.0, 168.0, 440.0, 298.0) }
             restore(mut fb, back, r)
             if p.open == MENU { p.draw_menu(mut fb, r) } else if p.open == 2 { p.draw_settings(mut fb, c) } else if p.open >= ADVANCED { p.draw_advanced(mut fb, r, tele) } else { p.draw_library(mut fb, c) }
-            if p.skin == DX { draw_crystals(mut fb, r.clip(SHEET_X + 2.0, SHEET_Y + 2.0, SHEET_W - 4.0, SHEET_H - 4.0)) }
+            if c.crystals() { draw_crystals(mut fb, r.clip(SHEET_X + 2.0, SHEET_Y + 2.0, SHEET_W - 4.0, SHEET_H - 4.0)) }
             if p.open == MENU { p.draw_coats(mut fb, r) }
             count = add_rect(mut rects, count, r)
             p.stale = 0
@@ -827,7 +834,7 @@ fn Panel.frame_end(mut p: Panel, mut fb: [u32], back: [u32], c: Canvas, fresh: b
         let r = c.clip(SCREEN_X, SCREEN_Y, SCREEN_W, SCREEN_H)
         restore(mut fb, back, r)
         p.draw_screen(mut fb, c, tele)
-        if p.skin == DX { draw_crystals(mut fb, c.clip(SCREEN_X + 6.0, SCREEN_Y + 6.0, SCREEN_W - 12.0, SCREEN_H - 12.0)) }
+        if c.crystals() { draw_crystals(mut fb, c.clip(SCREEN_X + 6.0, SCREEN_Y + 6.0, SCREEN_W - 12.0, SCREEN_H - 12.0)) }
         count = add_rect(mut rects, count, r)
     }
 
@@ -835,9 +842,9 @@ fn Panel.frame_end(mut p: Panel, mut fb: [u32], back: [u32], c: Canvas, fresh: b
 
     // the drop at the edge of the case
     let below = c.clip(LEAK_X - 27.0, LEAK_Y - 14.0, 54.0, PANEL_H - LEAK_Y + 14.0)
-    let z = skin(DRIP).panel
+    let z = c.panel()
     restore(mut fb, back, below)
-    let red = Rgb { r: 226.0, g: 42.0, b: 26.0 }
+    let red = if c.theme == ORIGINAL { rgb(226.0, 42.0, 26.0) } else { mix(z.ink, z.hot, 0.35) }
     let grow = p.swell * 6.0
     if p.fall < 0.0 && grow > 0.2 {
         fill_circle(mut fb, below, LEAK_X, LEAK_Y + 2.0 + grow, 14.0, red, 1.0)

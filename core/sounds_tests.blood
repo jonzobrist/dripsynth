@@ -51,6 +51,8 @@ fn test_room(mut p: Panel, which: i32, seed: u64) {
         29 => keys_touch(mut p)
         30 => keys_shuffled(mut p, seed)
         31 => layers_touch(mut p)
+        32 => theme_touch(mut p)
+        33 => desktop_touch(mut p)
         _ => { assert false }
     }
 }

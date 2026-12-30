@@ -19,7 +19,7 @@ fn layer_of(id: u64) -> i32 {
 
 /// Names the layer in hand and draws the level of each.
 fn Panel.draw_layers(p: Panel, mut fb: [u32], c: Canvas, k: u64, a: f32) {
-    let z = skin(c.skin).screen
+    let z = c.screen()
     let waves = rest_waves()
     sound_waves(choice(p.params[P_TONE], SOUND_SLOTS), mut waves)
     let used = waves.layers[k].wave >= 0

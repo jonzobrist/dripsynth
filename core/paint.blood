@@ -7,10 +7,10 @@ pub struct Rgb { r: f32, g: f32, b: f32 }
 /// Where to paint: the size in pixels, pixels per unit, the only pixels that may change, which
 /// skin the panel wears, and whether the mono voice plays.
 @derive(Copy)
-pub struct Canvas { w: i32, h: i32, s: f32, x0: i32, y0: i32, x1: i32, y1: i32, skin: i32, solo: bool, four: bool, ox: i32, oy: i32 }
+pub struct Canvas { w: i32, h: i32, s: f32, x0: i32, y0: i32, x1: i32, y1: i32, skin: i32, theme: i32, colours: Palette, solo: bool, four: bool, ox: i32, oy: i32 }
 
-pub fn canvas(w: i32, h: i32, skin: i32) -> Canvas {
-    Canvas { w: w, h: h, s: w.to_f32() / PANEL_W, x0: 0, y0: 0, x1: w, y1: h, skin: skin, solo: false, four: false, ox: 0, oy: 0 }
+pub fn canvas(w: i32, h: i32, look: i32) -> Canvas {
+    Canvas { w: w, h: h, s: w.to_f32() / PANEL_W, x0: 0, y0: 0, x1: w, y1: h, skin: look, theme: ORIGINAL, colours: skin(look).screen, solo: false, four: false, ox: 0, oy: 0 }
 }
 
 /// The same canvas, but only the pixels of one rectangle may change.
@@ -24,6 +24,8 @@ pub fn Canvas.clip(c: Canvas, x: f32, y: f32, w: f32, h: f32) -> Canvas {
         x1: std.num.clamp(std.f32.ceil((x + w) * c.s).to_i32() + c.ox, c.x0, c.x1),
         y1: std.num.clamp(std.f32.ceil((y + h) * c.s).to_i32() + c.oy, c.y0, c.y1),
         skin: c.skin,
+        theme: c.theme,
+        colours: c.colours,
         solo: c.solo,
         four: c.four,
         ox: c.ox,
@@ -160,7 +162,7 @@ pub fn lit_box(mut fb: [u32], c: Canvas, x: f32, y: f32, w: f32, h: f32, r: f32,
     let hw = w * 0.5
     let hh = h * 0.5
     let s = c.s
-    let night = skin(c.skin).dark
+    let night = c.shadow()
     paint(mut fb, c, x - 1.0, y - 1.0, x + w + 1.0, y + h + 1.0) { px, py =>
         let d = box_distance(px, py, cx, cy, hw, hh, r)
         let below = box_distance(px, py - 1.6, cx, cy, hw, hh, r)

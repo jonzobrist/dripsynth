@@ -28,8 +28,8 @@ pub struct Mood {
 }
 
 pub fn draw_mascot(mut fb: [u32], c: Canvas, m: Mood) {
-    let z = skin(c.skin).screen
-    let coat = skin(c.skin).coat
+    let z = c.screen()
+    let coat = c.style().coat
     let x = MASCOT_X
     let r = 50.0f32
     let floor = MASCOT_Y + 52.0
@@ -61,8 +61,8 @@ pub fn draw_mascot(mut fb: [u32], c: Canvas, m: Mood) {
 }
 
 fn draw_body(mut fb: [u32], c: Canvas, x: f32, cy: f32, r: f32, sx: f32, sy: f32, m: Mood) {
-    let z = skin(c.skin).screen
-    let coat = skin(c.skin).coat
+    let z = c.screen()
+    let coat = c.style().coat
     let s = c.s
     let velvet = ramp(0.25, 0.75, m.morph)
     let lean = m.lean
@@ -111,11 +111,11 @@ fn noise_at(x: f32, y: f32) -> f32 {
 }
 
 fn draw_headphones(mut fb: [u32], c: Canvas, x: f32, cy: f32, sx: f32, sy: f32, m: Mood) {
-    let z = skin(c.skin).screen
-    let coat = skin(c.skin).coat
+    let z = c.screen()
+    let coat = c.style().coat
     let s = c.s
     let band = coat.band
-    let night = skin(c.skin).dark
+    let night = c.shadow()
     let rx = 53.0 * sx
     let ry = 54.0 * sy
     paint(mut fb, c, x - rx - 6.0, cy - ry - 6.0, x + rx + 6.0, cy) { px, py =>
@@ -137,8 +137,8 @@ fn draw_headphones(mut fb: [u32], c: Canvas, x: f32, cy: f32, sx: f32, sy: f32, 
 }
 
 fn draw_eyes(mut fb: [u32], c: Canvas, x: f32, cy: f32, sx: f32, m: Mood) {
-    let z = skin(c.skin).screen
-    let coat = skin(c.skin).coat
+    let z = c.screen()
+    let coat = c.style().coat
     let gx = x + m.look_x * 6.0
     let gy = cy + 3.0 + m.look_y * 4.5
     let ex = 17.5 * sx
@@ -178,7 +178,7 @@ fn draw_eyes(mut fb: [u32], c: Canvas, x: f32, cy: f32, sx: f32, m: Mood) {
 
 fn draw_face(mut fb: [u32], c: Canvas, x: f32, cy: f32, sx: f32, m: Mood) {
     draw_eyes(mut fb, c, x, cy, sx, m)
-    let coat = skin(c.skin).coat
+    let coat = c.style().coat
     let dark = coat.face
     let gx = x + m.look_x * 6.0
     let my = cy + 16.0 + m.look_y * 4.5

@@ -253,7 +253,7 @@ fn family_tone(z: Palette, k: i32) -> Rgb {
 }
 
 fn Panel.draw_library(p: Panel, mut fb: [u32], full: Canvas) {
-    let z = skin(full.skin).screen
+    let z = full.screen()
     let c = full.clip(SHEET_X - 4.0, SHEET_Y - 4.0, SHEET_W + 8.0, SHEET_H + 8.0)
     draw_sheet(mut fb, c, z)
 

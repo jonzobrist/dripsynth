@@ -1,7 +1,7 @@
 <h1 align="center">drip</h1>
 
 <p align="center"><b>A small synthesizer with four big engines and a drop who sings along.</b><br>
-754 sounds · a fat mono synth · a drum machine with 12 kits · 5 skins · MIDI · an app and a plugin (VST3, Audio Unit, CLAP), written in <a href="https://blood-lang.org">Blood</a></p>
+754 sounds · a fat mono synth · a drum machine with 12 kits · 5 skins · 11 colour themes · MIDI · an app and a plugin (VST3, Audio Unit, CLAP), written in <a href="https://blood-lang.org">Blood</a></p>
 
 <p align="center"><a href="https://github.com/jondot/dripsynth/raw/main/media/drip.mp4"><img src="media/drip.webp" width="800" alt="drip playing a tune in four of its skins, then opening its library of sounds"></a></p>
 
@@ -30,7 +30,7 @@ Around them are a sequencer, an arpeggiator, chords, echo and reverb. What you s
 
 <p align="center"><img src="media/menu.jpg" width="720" alt="The menu: synth, mono or drums, five skins, and buttons for sounds, advanced, and keyboard and midi"></p>
 
-The corner button opens the menu. Choose **synth**, **mono** or **drums**, pick a skin, or go on to the sounds, the advanced pages, or the keyboard and MIDI settings.
+The corner button opens the menu. Under **panel**, choose **synth**, **mono** or **drums**, pick a skin, or go on to the sounds, the advanced pages, or the keyboard and MIDI settings. Under **themes**, pick the colours.
 
 ## Listen
 
@@ -225,6 +225,21 @@ Pick one in the menu. It changes how drip looks, never how it sounds, and both t
 - **poly 84** is charcoal with red and blue strips, white sliders and bright buttons.
 - **drip** is glossy, red and dripping.
 - **walnut** has wooden sides, metal knobs, a long piano keyboard, and wheels for pitch and vibrato. They work with every sound.
+
+## Themes
+
+<p align="center"><img src="media/themes.png" width="720" alt="The themes tab with Caves of Qud selected, six standard palettes, five game palettes and an Omarchy option"></p>
+
+Open the top-right menu and choose **themes**. Try any colour theme with any skin, even while you play. **Original** restores the skin's own colours. The browser remembers your choice and plugins save it with each project. Older projects open with their original colours.
+
+- **Standard** palettes include Catppuccin Mocha, Dracula, Gruvbox, Nord, Solarized Light and Tokyo Night.
+- **Game** palettes take their colours from Caves of Qud, Factorio, Project Zomboid, Helldivers and Kerbal Space Program. Each has its own little mark on the glass.
+
+### Follow Omarchy
+
+New Linux plugin instances follow Omarchy automatically when they find its palette. Choose another theme to stop following, or select **Omarchy** to resume. The editor reads the colours once a second and keeps the last good palette while Omarchy switches themes.
+
+In a Linux browser with the File System Access API, open drip in its own tab and choose **themes → link omarchy**. Select `~/.local/state/omarchy/current/theme/colors.toml` (on older installations, `~/.config/omarchy/current/theme/colors.toml`). Press **Ctrl+H** in the file chooser to show hidden directories if needed. The browser follows that file while the page is open. If the browser forgets the permission, link the file again. All built-in themes work offline without file access.
 
 ## Build
 

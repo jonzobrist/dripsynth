@@ -37,9 +37,11 @@ fn draw_ear(mut fb: [u32], c: Canvas, x: f32, y: f32, way: f32, bend: f32, fur: 
 
 /// `ears` is how far each tip hangs over, and `sticks` how far down each stick is, 1 on the drum.
 pub fn draw_bunny(mut fb: [u32], c: Canvas, m: Mood, ears: [f32; 2], sticks: [f32; 2]) {
-    let z = skin(c.skin).screen
-    let coat = skin(c.skin).coat
-    let fur = FURS[std.num.clamp(c.skin, 0, 4).to_u64()]
+    let z = c.screen()
+    let coat = c.style().coat
+    let fur = if c.theme == ORIGINAL { FURS[std.num.clamp(c.skin, 0, 4).to_u64()] } else {
+        Fur { light: coat.band, dark: coat.glass[0], inside: coat.blush, drum: coat.cups[0], stick: coat.blush }
+    }
     let x = MASCOT_X
     let floor = MASCOT_Y + 52.0
     let sx = 1.0 + m.squash * 0.2
@@ -129,7 +131,7 @@ pub fn draw_bunny(mut fb: [u32], c: Canvas, m: Mood, ears: [f32; 2], sticks: [f3
 
 /// A pink nose, two buck teeth, and whiskers.
 fn draw_muzzle(mut fb: [u32], c: Canvas, x: f32, y: f32, m: Mood, fur: Fur) {
-    let dark = skin(c.skin).coat.face
+    let dark = c.style().coat.face
     // the nose twitches now and then
     let sniff = unit(sin_turn(m.time * 0.19) * 8.0 - 7.0) * sin_turn(m.time * 5.0) * 1.2
     for side in 0..2 {
@@ -147,7 +149,7 @@ fn draw_muzzle(mut fb: [u32], c: Canvas, x: f32, y: f32, m: Mood, fur: Fur) {
         smile(mut fb, c, x - 3.7, y + 4.4, 3.7, 2.2, false, dark, 1.0)
         smile(mut fb, c, x + 3.7, y + 4.4, 3.7, 2.2, false, dark, 1.0)
     }
-    let tooth = if c.skin == DX { fur.light } else { rgb(255.0, 255.0, 255.0) }
+    let tooth = if c.crystals() { fur.light } else { rgb(255.0, 255.0, 255.0) }
     fill_box(mut fb, c, x - 3.8, y + 5.8, 7.6, 6.6, 1.8, dark, 0.8)
     fill_box(mut fb, c, x - 3.2, y + 5.6, 3.0, 6.0, 1.2, tooth, 1.0)
     fill_box(mut fb, c, x + 0.2, y + 5.6, 3.0, 6.0, 1.2, tooth, 1.0)

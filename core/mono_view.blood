@@ -33,8 +33,8 @@ fn draw_cheek(mut fb: [u32], c: Canvas, x: f32, w: f32, dark: Rgb) {
 fn solo_tone(z: Suit, i: u64) -> Rgb { z.tones[i % 4] }
 
 fn draw_cap(mut fb: [u32], c: Canvas, x: f32, y: f32, r: f32, turn: f32, tone: Rgb, hover: f32, press: f32) {
-    let k = skin(c.skin)
-    let z = suit(c.skin)
+    let k = c.style()
+    let z = c.suit()
     let dark = k.dark
     let s = c.s
     soft_box(mut fb, c, x - r + 1.0, y - r + 4.0, r * 2.0 - 2.0, r * 2.0 - 1.0, r, 6.0, dark, 0.45)
@@ -88,8 +88,8 @@ fn wave_mark(mut fb: [u32], c: Canvas, x: f32, y: f32, size: f32, shape: i32, th
 
 /// A wheel, seen from its edge. Its ribs run over it as it turns.
 fn draw_wheel(mut fb: [u32], c: Canvas, d: Widget, k: Look) {
-    let z = suit(c.skin)
-    let dark = skin(c.skin).dark
+    let z = c.suit()
+    let dark = c.shadow()
     let s = c.s
     let bends = d.index == 0
     let tone = solo_tone(z, if bends { 0 } else { 3 })
@@ -179,7 +179,7 @@ fn Panel.move_whale(mut p: Panel, tele: [f32], step: f32) {
 
 /// What the screen shows of the piece under your hand.
 fn Panel.draw_solo_view(p: Panel, mut fb: [u32], c: Canvas, at: u64, tele: [f32], a: f32) {
-    let z = skin(c.skin).screen
+    let z = c.screen()
     let name = label()
     solo_name(at, mut name)
     name.draw(mut fb, c, VIEW_X, 97.0, 9.0, 2.0, z.soft, a)

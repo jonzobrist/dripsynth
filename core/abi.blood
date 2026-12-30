@@ -99,12 +99,39 @@ pub fn c_panel_param(mut p: Panel, id: i32, value: f32) { p.param(id, value) }
 @export("drip_panel_skin")
 pub fn c_panel_skin(mut p: Panel, skin: i32) { p.wear(skin) }
 
+/// The theme is independent of the skin. A missing desktop palette leaves the original colours.
+@export("drip_theme_count")
+pub fn c_theme_count() -> i32 { OMARCHY + 1 }
+
+@export("drip_panel_theme")
+pub fn c_panel_theme(mut p: Panel, id: i32) { p.colour(id) }
+
+/// Hosts with a file picker can offer Omarchy before the file has been chosen.
+@export("drip_panel_link_theme")
+pub fn c_panel_link_theme(mut p: Panel) { p.can_link = 1 }
+
+/// Returns the desktop theme's id on success, zero for an unusable palette.
+@export("drip_panel_omarchy")
+pub fn c_panel_omarchy(mut p: Panel, bytes: [u8]) -> i32 {
+    if p.read_desktop(bytes) { OMARCHY } else { 0 }
+}
+
+/// RGB for the page around the instrument and the words on it.
+@export("drip_panel_table")
+pub fn c_panel_table(p: Panel, text: i32) -> u32 {
+    let c = p.surface(1200, 760)
+    let k = c.style()
+    let col = if text == 0 { k.table[0] } else if c.theme != ORIGINAL { k.screen.light } else if c.skin == DRIP { rgb(90.0, 15.0, 24.0) } else { k.dark }
+    (byte(col.r) << 16u32) | (byte(col.g) << 8u32) | byte(col.b)
+}
+
 /// Takes one event. `out` becomes its id and value. Returns its kind: 0 for none, 1 for a
 /// parameter, 2 and 3 for a note on and off, 4 and 5 for the start and end of
 /// a drag, 6 for a skin that was picked, whose number is the id, 7 for a MIDI setting, 8 for a
 /// parameter that waits for a knob, 9 for an input that was picked, 10 for a deep value, 11 to open a
 /// file, 12 to save the kind of file that is the id, 13 for one that is dragged out, 14 when your own
-/// sounds changed, and 15 and 16 for the start and end of a drag on a deep value.
+/// sounds changed, 15 and 16 for the start and end of a drag on a deep value, 17 for pitch bend,
+/// 18 for a theme and 19 to ask for the desktop palette.
 @export("drip_panel_poll")
 pub fn c_panel_poll(mut p: Panel, mut out: [f32]) -> i32 {
     if out.len() < 2 { return 0 }

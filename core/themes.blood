@@ -1,0 +1,154 @@
+/// A skin chooses the hardware. A theme chooses its colours. The numbers are saved in projects.
+namespace drip
+
+const ORIGINAL: i32 = 0
+const QUD: i32 = 7
+const FACTORIO: i32 = 8
+const ZOMBOID: i32 = 9
+const HELLDIVERS: i32 = 10
+const KERBAL: i32 = 11
+const OMARCHY: i32 = 12
+const THEME_NAMES: [str; 13] = [
+    "original", "catppuccin", "dracula", "gruvbox", "nord", "solarized light", "tokyo night",
+    "caves of qud", "factorio", "project zomboid", "helldivers", "kerbal space program", "omarchy",
+]
+
+/// Background, foreground, accent, warm and cool. As in Omarchy, the first two can go either way.
+const THEMES: [[u32; 5]; 11] = [
+    [0x1e1e2e, 0xcdd6f4, 0xcba6f7, 0xfab387, 0x89dceb],
+    [0x282a36, 0xf8f8f2, 0xff79c6, 0xffb86c, 0x50fa7b],
+    [0x282828, 0xebdbb2, 0xfe8019, 0xfabd2f, 0x8ec07c],
+    [0x2e3440, 0xeceff4, 0x88c0d0, 0xebcb8b, 0xb48ead],
+    [0xfdf6e3, 0x073642, 0x006faa, 0xb84219, 0x147b70],
+    [0x1a1b26, 0xc0caf5, 0x7aa2f7, 0xf7768e, 0xbb9af7],
+    // Salt marsh, foundry, boarded windows, orbital fleet and mission control.
+    [0x062b30, 0xd6f6cc, 0x40f5ae, 0xffce65, 0xc793ff],
+    [0x28231f, 0xffebc7, 0xff991f, 0xed6742, 0x87c3cb],
+    [0x1e231c, 0xe5dec7, 0xf06052, 0xd5b877, 0x99b780],
+    [0x10151e, 0xf4f5f6, 0xffe53c, 0xff6355, 0x60aeff],
+    [0x0b203d, 0xe5f5ff, 0xa8e44c, 0xff8844, 0x4bc9ff],
+]
+
+fn unpack_rgb(n: u32) -> Rgb {
+    rgb((n >> 16u32).to_f32(), ((n >> 8u32) & 255u32).to_f32(), (n & 255u32).to_f32())
+}
+
+fn brightness(k: Rgb) -> f32 { k.r * 0.299 + k.g * 0.587 + k.b * 0.114 }
+
+/// Keep the lettering and lights visible even with a very muted desktop accent.
+fn legible(col: Rgb, paper: Rgb, ink: Rgb) -> Rgb {
+    let gap = brightness(ink) - brightness(paper)
+    let d = (brightness(col) - brightness(paper)) / gap
+    let needed = std.f32.min(0.75, 100.0 / gap.abs())
+    if d >= needed { col } else { mix(col, ink, (needed - d) / (1.0 - d)) }
+}
+
+fn theme_palette(row: [u32; 5]) -> Palette {
+    let bg = unpack_rgb(row[0])
+    let fg = unpack_rgb(row[1])
+    Palette {
+        ink: bg, light: fg, deep: mix(bg, fg, 0.21), soft: mix(bg, fg, 0.8),
+        hot: legible(unpack_rgb(row[2]), bg, fg), warm: legible(unpack_rgb(row[3]), bg, fg),
+        cool: legible(unpack_rgb(row[4]), bg, fg),
+    }
+}
+
+fn Panel.has_desktop(p: Panel) -> bool { p.desktop[0] != p.desktop[1] }
+
+fn Panel.palette(p: Panel, id: i32) -> Palette {
+    if id == OMARCHY && p.has_desktop() { return theme_palette(p.desktop) }
+    if id > ORIGINAL && id < OMARCHY { return theme_palette(THEMES[(id - 1).to_u64()]) }
+    skin(p.skin).screen
+}
+
+fn Panel.colour(mut p: Panel, id: i32) {
+    if id < ORIGINAL || id > OMARCHY || p.theme == id { return }
+    p.theme = id
+    p.worn = 0
+    p.stale = 1
+}
+
+fn Panel.surface(p: Panel, w: i32, h: i32) -> Canvas {
+    let c = canvas(w, h, p.skin)
+    if p.theme != ORIGINAL && (p.theme != OMARCHY || p.has_desktop()) {
+        c.theme = p.theme
+        c.colours = p.palette(p.theme)
+    }
+    c
+}
+
+/// The fm 83's original green LCD is a negative. Themed screens are already in colour.
+fn Canvas.crystals(c: Canvas) -> bool { c.skin == DX && c.theme == ORIGINAL }
+
+fn Canvas.screen(c: Canvas) -> Palette {
+    if c.theme == ORIGINAL { skin(c.skin).screen } else { c.colours }
+}
+
+/// Piano keys and their lettering keep their polarity even with a light theme.
+fn Canvas.panel(c: Canvas) -> Palette {
+    if c.theme == ORIGINAL { return skin(c.skin).panel }
+    let z = c.colours
+    if brightness(z.ink) > brightness(z.light) {
+        z.light = c.colours.ink
+        z.ink = mix(c.colours.light, BLACK, 0.5)
+        z.hot = mix(z.hot, z.light, 0.36)
+        z.warm = mix(z.warm, z.light, 0.36)
+        z.cool = mix(z.cool, z.light, 0.36)
+    }
+    z.soft = mix(z.ink, z.light, 0.75)
+    z.deep = if c.skin == DX { z.cool } else { mix(z.ink, BLACK, 0.32) }
+    z
+}
+
+fn Canvas.shadow(c: Canvas) -> Rgb {
+    if c.theme == ORIGINAL { skin(c.skin).dark } else { mix(c.panel().ink, BLACK, 0.76) }
+}
+
+fn Canvas.style(c: Canvas) -> Skin {
+    let k = skin(c.skin)
+    if c.theme == ORIGINAL { return k }
+    let z = c.panel()
+    let s = c.colours
+    k.panel = z
+    k.screen = s
+    k.table = [s.ink, mix(s.ink, s.hot, 0.3)]
+    k.glass = [s.ink, mix(s.ink, BLACK, 0.12), mix(s.ink, s.cool, 0.38)]
+    k.dark = c.shadow()
+    k.coat.halo = [z.cool, z.warm]
+    k.coat.glass = [z.cool, mix(z.cool, WHITE, 0.8)]
+    k.coat.velvet = [mix(z.warm, z.ink, 0.4), mix(z.warm, WHITE, 0.45)]
+    k.coat.pool = z.light
+    k.coat.shoes = [z.hot, z.warm]
+    k.coat.cups = [z.hot, mix(z.hot, z.ink, 0.3)]
+    k.coat.band = z.light
+    k.coat.face = k.dark
+    k.coat.blush = z.warm
+    k.coat.mouth = z.hot
+    k
+}
+
+fn Canvas.suit(c: Canvas) -> Suit {
+    let u = suit(c.skin)
+    if c.theme == ORIGINAL { return u }
+    let z = c.panel()
+    let body = mix(z.ink, z.hot, if c.skin == DRIP { 0.35 } else { 0.09 })
+    u.body = [mix(body, z.light, 0.1), body]
+    u.bed = mix(z.ink, BLACK, 0.38)
+    u.board = z.ink
+    u.ink = z.light
+    u.soft = z.soft
+    u.board_ink = z.light
+    u.cells = [mix(z.ink, z.light, 0.2), mix(z.ink, z.light, 0.1)]
+    u.pad = u.cells[0]
+    u.pad_ink = z.light
+    u.key = mix(z.ink, z.light, 0.12)
+    u.key_ink = z.light
+    u.tones = [z.hot, z.warm, z.cool, mix(z.hot, z.light, 0.66)]
+    u
+}
+
+fn Canvas.tint(c: Canvas, original: Rgb, themed: Rgb) -> Rgb {
+    if c.theme == ORIGINAL { original } else { themed }
+}
+
+fn Canvas.white_case(c: Canvas) -> bool { c.skin == PLASTIC && c.theme == ORIGINAL }

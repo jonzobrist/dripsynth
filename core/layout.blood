@@ -118,7 +118,11 @@ fn reach(w: Widget, look: i32) -> f32 {
 /// The things you can touch on a skin. The mono voice has the same ones in the same places, and
 /// some of them do something else for it.
 pub fn widget(i: u64, look: i32, solo: bool) -> Widget {
-    let w = plain_widget(i, look)
+    painted_widget(i, look, solo, skin(look).panel)
+}
+
+fn painted_widget(i: u64, look: i32, solo: bool, z: Palette) -> Widget {
+    let w = plain_widget(i, look, z)
     if look == WALNUT {
         if i >= W_SLIDER && i < W_CHORUS {
             let k = i - W_SLIDER
@@ -178,7 +182,6 @@ pub fn widget(i: u64, look: i32, solo: bool) -> Widget {
         if i >= W_GLASS && i < W_SLIDER { w.param = SOLO_KNOBS[i - W_GLASS] }
         if i >= W_SLIDER && i < W_CHORUS {
             let k = i - W_SLIDER
-            let z = skin(look).panel
             let group = slider_group(k, true)
             w.param = SOLO_SLIDERS[k]
             w.index = group.to_i32()
@@ -200,8 +203,7 @@ pub fn widget(i: u64, look: i32, solo: bool) -> Widget {
     w
 }
 
-fn plain_widget(i: u64, look: i32) -> Widget {
-    let z = skin(look).panel
+fn plain_widget(i: u64, look: i32, z: Palette) -> Widget {
     let none = Widget { kind: .Nothing, x: 0.0, y: 0.0, w: 0.0, h: 0.0, param: 0, index: 0, tone: z.light }
     if i == W_MORPH { return Widget { kind: .Morph, x: 640.0, y: 106.0, w: 496.0, h: 68.0, param: P_MORPH, index: 0, tone: z.light } }
     if i < W_VOICE {

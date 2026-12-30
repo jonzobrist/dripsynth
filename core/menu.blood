@@ -3,9 +3,12 @@
 namespace drip
 
 const MENU: i32 = 3
+const M_PANEL: i32 = 4
+const M_THEMES: i32 = 5
 const M_FACE: i32 = 10
 const M_SKIN: i32 = 20
 const M_GO: i32 = 30
+const M_THEME: i32 = 40
 
 const FACE_Y: f32 = 108.0
 const FACE_W: f32 = 346.0
@@ -35,6 +38,17 @@ fn Panel.go_place(p: Panel, i: i32) -> (f32, f32) { if p.first_go() == 2 { (66.0
 
 fn Panel.choice_at(p: Panel, x: f32, y: f32) -> i32 {
     if within(x, y, 1106.0, 50.0, 40.0, 42.0) { return O_CLOSE }
+    for i in M_PANEL..M_THEMES + 1 {
+        let (a, b, w, h) = p.spot(i)
+        if within(x, y, a, b, w, h) { return i }
+    }
+    if p.themes == 1 {
+        for i in ORIGINAL..p.theme_count() {
+            let (a, b, w, h) = p.theme_place(i)
+            if within(x, y, a, b, w, h) { return M_THEME + i }
+        }
+        return 0
+    }
     for i in 0i32..3i32 { if within(x, y, face_x(i), FACE_Y, FACE_W, FACE_H) { return M_FACE + i } }
     for i in 0i32..SKIN_COUNT { if within(x, y, coat_x(i), COAT_Y, COAT_W, COAT_H + 24.0) { return M_SKIN + i } }
     for i in p.first_go()..3i32 {
@@ -56,6 +70,17 @@ fn Panel.choose(mut p: Panel, kind: i32, x: f32, y: f32) {
     if kind != DOWN && kind != DOUBLE { return }
     p.hand = if on > 0 { on } else { O_CLOSE + 1 }
     if on == O_CLOSE { return p.shut_library() }
+    if on == M_PANEL || on == M_THEMES {
+        p.themes = on - M_PANEL
+        p.stale = 1
+        return
+    }
+    if on >= M_THEME {
+        let id = on - M_THEME
+        if id == OMARCHY && p.can_link == 1 { return p.send(EV_LINK_THEME, id, 0.0) }
+        p.colour(id)
+        return p.send(EV_THEME, id, 0.0)
+    }
     if on >= M_GO { return p.open_sheet(GO_TO[(on - M_GO).to_u64()]) }
     if on >= M_SKIN {
         p.wear(on - M_SKIN)
@@ -70,12 +95,14 @@ fn Panel.choose(mut p: Panel, kind: i32, x: f32, y: f32) {
 
 /// The box around one thing of the menu.
 fn Panel.spot(p: Panel, i: i32) -> (f32, f32, f32, f32) {
+    if i >= M_THEME { return p.theme_place(i - M_THEME) }
     if i >= M_GO {
         let (x, w) = p.go_place(i - M_GO)
         return (x, GO_Y, w, GO_H)
     }
     if i >= M_SKIN { return (coat_x(i - M_SKIN), COAT_Y, COAT_W, COAT_H) }
     if i >= M_FACE { return (face_x(i - M_FACE), FACE_Y, FACE_W, FACE_H) }
+    if i >= M_PANEL { return (66.0 + (i - M_PANEL).to_f32() * 132.0, 54.0, 122.0, 33.0) }
     (1106.0, 50.0, 40.0, 42.0)
 }
 
@@ -94,9 +121,15 @@ fn Panel.menu_part(p: Panel, c: Canvas) -> Canvas {
 }
 
 fn Panel.draw_menu(p: Panel, mut fb: [u32], c: Canvas) {
-    let z = skin(c.skin).screen
+    let z = c.screen()
     draw_sheet(mut fb, c, z)
     p.draw_sheet_top(mut fb, c, z, "make it yours")
+    for i in M_PANEL..M_THEMES + 1 {
+        let (x, y, w, h) = p.spot(i)
+        pill(mut fb, c, z, x, y, w, h, words(if i == M_PANEL { "panel" } else { "themes" }), p.themes == i - M_PANEL, p.over == i, z.hot)
+    }
+    text(mut fb, c, THEME_NAMES[c.theme.to_u64()], 346.0, 75.0, 8.4, 1.8, z.soft, 1.0)
+    if p.themes == 1 { return }
     let here = p.face()
     for i in 0i32..3i32 {
         let x = face_x(i)
@@ -127,19 +160,20 @@ fn Panel.still(p: Panel, awake: bool) -> Mood {
 /// The skins, each as a small picture of the panel you have now. They come after the crystals of the
 /// dx screen, so that they show their own colours there too.
 fn Panel.draw_coats(p: Panel, mut fb: [u32], c: Canvas) {
-    let z = if c.skin == DX { skin(DX).panel } else { skin(c.skin).screen }
+    if p.themes == 1 { return p.draw_themes(mut fb, c) }
+    let z = if c.crystals() { c.panel() } else { c.screen() }
     let here = p.face()
     let quiet: [f32; 448] = [0.0; 448]
     for i in 0i32..SKIN_COUNT {
         let x = coat_x(i)
         let on = i == p.skin
         let over = p.over == M_SKIN + i
-        let k = skin(i)
-        fill_box(mut fb, c, x, COAT_Y, COAT_W, COAT_H, 10.0, mix(k.table[0], k.table[1], 0.6), 1.0)
         let to = c.clip(x, COAT_Y, COAT_W, COAT_H).inset(x, COAT_Y, COAT_K)
         // none of it is to be painted now
         if to.x0 >= to.x1 || to.y0 >= to.y1 { continue }
         to.skin = i
+        let k = to.style()
+        fill_box(mut fb, c, x, COAT_Y, COAT_W, COAT_H, 10.0, mix(k.table[0], k.table[1], 0.6), 1.0)
         to.solo = here == FACE_MONO
         if here == FACE_DRUMS {
             draw_drum_body(mut fb, to)
@@ -165,9 +199,9 @@ fn Panel.draw_coats(p: Panel, mut fb: [u32], c: Canvas) {
         let m = p.still(over)
         let glass = to.clip(SCREEN_X, SCREEN_Y, SCREEN_W, SCREEN_H)
         if here == FACE_SYNTH { draw_mascot(mut fb, glass, m) } else if here == FACE_MONO { draw_whale(mut fb, glass, m, 0.3, 0.4, 0.0) } else { draw_bunny(mut fb, glass, m, [0.0, 0.0], [0.0, 0.0]) }
-        if i == DX { draw_crystals(mut fb, glass) }
+        if to.crystals() { draw_crystals(mut fb, glass) }
         if on || over { frame_box(mut fb, c, x - 2.0, COAT_Y - 2.0, COAT_W + 4.0, COAT_H + 4.0, 12.0, 2.6, if on { z.hot } else { z.light }, if on { 1.0 } else { 0.6 }) }
-        text_mid(mut fb, c, SKIN_NAMES[i.to_u64()], x + COAT_W * 0.5, COAT_Y + COAT_H + 17.0, 7.6, 1.6, if c.skin == DX { rgb(30.0, 48.0, 40.0) } else if on { z.light } else { z.soft }, if on { 1.0 } else { 0.85 })
+        text_mid(mut fb, c, SKIN_NAMES[i.to_u64()], x + COAT_W * 0.5, COAT_Y + COAT_H + 17.0, 7.6, 1.6, if c.crystals() { rgb(30.0, 48.0, 40.0) } else if on { z.light } else { z.soft }, if on { 1.0 } else { 0.85 })
     }
 }
 

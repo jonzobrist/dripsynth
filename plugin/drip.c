@@ -85,7 +85,7 @@ typedef struct Drip {
     short named[DEEP]; // the deep values a host may automate, which are those with a name
     int names;
     atomic_bool active;
-    atomic_int skin; // how the panel looks; the sound never sees it
+    atomic_int skin, theme; // how the panel looks; the sound never sees it
     bool inner;      // `inner.c` drives this one, so no host tells the panel what it automates
 
     // The settings, on their way to the sound and, when a knob was taught, back to the panel.
@@ -431,6 +431,7 @@ static uint32_t get32(const unsigned char *in) { return in[0] | (uint32_t)in[1] 
 
 static void editor_value(Editor *e, int slot, float value);
 static void editor_skin(Editor *e, int skin);
+static void editor_theme(Editor *e, int theme);
 static void editor_rule(Editor *e, int id, int value);
 
 static void rule(Drip *d, int id, int value) {
@@ -458,10 +459,11 @@ static float get_float(const unsigned char *in) {
 // A project keeps "drip", how many parameters follow, those, the skin, how many settings follow,
 // and those. After that come parts that each have a name of four letters and a length, so that a
 // drip can skip what it doesn't know. "deep" has how many deep values follow, and those.
+// "look" keeps just the theme number, so another desktop can supply its own colours.
 static Result CALL component_get_state(void *p, struct Steinberg_IBStream *s) {
     Drip *d = OF(Drip, component, p);
     if (!s) return Steinberg_kInvalidArgument;
-    unsigned char bytes[8 + PARAMS * 4 + 8 + SETTINGS * 4 + 12 + DEEP * 4] = "drip";
+    unsigned char bytes[8 + PARAMS * 4 + 8 + SETTINGS * 4 + 12 + DEEP * 4 + 12] = "drip";
     put32(bytes + 4, PARAMS);
     put_floats(bytes + 8, d->values, PARAMS);
     unsigned char *rest = bytes + 8 + PARAMS * 4;
@@ -473,6 +475,11 @@ static Result CALL component_get_state(void *p, struct Steinberg_IBStream *s) {
     put32(rest + 4, 4 + DEEP * 4);
     put32(rest + 8, DEEP);
     put_floats(rest + 12, d->values + PARAMS, DEEP);
+    rest += 12 + DEEP * 4;
+    memcpy(rest, "look", 4);
+    put32(rest + 4, 4);
+    int theme = atomic_load(&d->theme);
+    put32(rest + 8, theme < 0 ? 0 : (uint32_t)theme);
     return move_all(s, bytes, sizeof bytes, true) ? OK : NO;
 }
 
@@ -522,6 +529,7 @@ static Result CALL component_set_state(void *p, struct Steinberg_IBStream *s) {
         editor_rule(d->editor, i, v);
     }
     // Then the parts with a name.
+    int theme = 0; // projects from before themes keep their original colours
     float deep[DEEP];
     for (int i = 0; i < DEEP; i++) deep[i] = drip_deep_rest(i);
     goes_on = goes_on && saved < 1 << 20 && skip(s, (saved - kept) * 4);
@@ -533,9 +541,16 @@ static Result CALL component_set_state(void *p, struct Steinberg_IBStream *s) {
             length -= 4;
             uint32_t count = get32(value);
             for (uint32_t i = 0; i < count && i < DEEP && length >= 4 && move_all(s, value, 4, false); i++, length -= 4) deep[i] = get_float(value);
+        } else if (memcmp(head, "look", 4) == 0 && length == 4) {
+            unsigned char value[4];
+            if (!move_all(s, value, 4, false)) break;
+            length = 0;
+            if (get32(value) < (uint32_t)drip_theme_count()) theme = (int)get32(value);
         }
         goes_on = skip(s, length);
     }
+    atomic_store(&d->theme, theme);
+    editor_theme(d->editor, theme);
     for (int i = 0; i < DEEP; i++) load(d, PARAMS + i, deep[i]);
     return OK;
 }
@@ -1044,6 +1059,10 @@ struct Editor {
     unsigned char *base;       // and what was in it
     size_t base_length;
     bool broken, unsaved;      // nobody can read that file; it still has to be written
+#ifdef __linux__
+    double theme_checked;
+    unsigned long long palette;
+#endif
 };
 
 static void editor_value(Editor *e, int slot, float value) {
@@ -1055,6 +1074,41 @@ static void editor_value(Editor *e, int slot, float value) {
 static void editor_skin(Editor *e, int skin) {
     if (e) drip_panel_skin(&e->panel, skin);
 }
+
+static void editor_theme(Editor *e, int theme) {
+    if (e) drip_panel_theme(&e->panel, theme);
+}
+
+#ifdef __linux__
+// Only the editor touches the filesystem. Omarchy swaps the current directory on a theme change.
+static void follow_desktop(Editor *e, double now) {
+    if (now < e->theme_checked) return;
+    e->theme_checked = now + 1;
+    const char *home = getenv("HOME");
+    const char *base[] = {getenv("XDG_STATE_HOME"), home, getenv("XDG_CONFIG_HOME"), home};
+    const char *suffix[] = {"", "/.local/state", "", "/.config"};
+    char path[PATH_ROOM];
+    for (int i = 0; i < 4; i++) {
+        if (!base[i] || *base[i] != '/') continue;
+        if (snprintf(path, sizeof path, "%s%s/omarchy/current/theme/colors.toml", base[i], suffix[i]) >= PATH_ROOM) continue;
+        unsigned long long changed = file_changed(path);
+        if (!changed) continue;
+        if (changed == e->palette) return;
+        size_t n;
+        unsigned char *bytes = file_read(path, &n);
+        if (!bytes) return;
+        int id = drip_panel_omarchy(&e->panel, bytes, n);
+        free(bytes);
+        if (id) {
+            e->palette = changed;
+            // Only a new instrument with no saved choice follows automatically.
+            int unset = -1;
+            if (atomic_compare_exchange_strong(&e->drip->theme, &unset, id)) editor_theme(e, id);
+        }
+        return;
+    }
+}
+#endif
 
 static void editor_rule(Editor *e, int id, int value) {
     if (e) drip_panel_setting(&e->panel, id, value);
@@ -1170,6 +1224,7 @@ static void editor_drain(Editor *e) {
             continue;
         }
         if (kind == 6) atomic_store(&d->skin, id), quiet = true;
+        if (kind == 18) atomic_store(&d->theme, id), quiet = true;
         if (kind == 7 && id >= 0 && id < SETTINGS) rule(d, id, (int)out[1]), quiet = true;
         if (kind == 8) atomic_store(&d->learn, id);
         if (kind == 11) e->wish = 1;
@@ -1270,6 +1325,9 @@ Drawn editor_tick(Editor *e) {
         atomic_flag_clear_explicit(&d->looking, memory_order_release);
     }
     editor_hear(e);
+#ifdef __linux__
+    follow_desktop(e, now);
+#endif
     if (atomic_load(&d->active)) drip_panel_answered(&e->panel); // `answer` does it, at the right moment
     size_t n = (size_t)e->w * (size_t)e->h;
     int count = drip_panel_frame(&e->panel, e->front, n, e->back, n, e->w, e->h, (float)(dt > 0.05 ? 0.05 : dt < 0 ? 0 : dt), e->telemetry, TELEMETRY, e->rects, RECTS);
@@ -1473,6 +1531,7 @@ static struct Steinberg_IPlugView *CALL controller_view(void *p, Steinberg_FIDSt
     for (float out[2]; drip_panel_poll(&e->panel, out, 2);) {} // that was nobody's doing
     for (int i = 0; i < SLOTS; i++) editor_value(e, i, atomic_load(&d->values[i]));
     editor_skin(e, atomic_load(&d->skin));
+    editor_theme(e, atomic_load(&d->theme));
     for (int i = 0; i < SETTINGS; i++) editor_rule(e, i, atomic_load(&d->rules[i]));
     drip_panel_link(&e->panel, 0, 0, 0);
     d->editor = e;
@@ -1558,6 +1617,7 @@ static Result CALL factory_create(void *p, Steinberg_FIDString cid, Steinberg_FI
     d->needs = &NEEDS;
     d->units = &UNITS;
     atomic_init(&d->refs, 1);
+    atomic_init(&d->theme, -1);
     atomic_flag_clear(&d->looking);
     d->rate = 48000;
     float row[PARAMS];

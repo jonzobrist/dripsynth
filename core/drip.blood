@@ -27,10 +27,11 @@ fn case_distance(x: f32, y: f32, near_edge: bool) -> f32 {
 }
 
 fn drip_case(mut fb: [u32], c: Canvas) {
-    let z = skin(DRIP).panel
-    let night = skin(DRIP).dark
-    soft_box(mut fb, c, 70.0, 90.0, 1060.0, 640.0, 60.0, 66.0, Rgb { r: 150.0, g: 32.0, b: 34.0 }, 0.42)
-    soft_box(mut fb, c, 48.0, 40.0, 1104.0, 676.0, 46.0, 14.0, Rgb { r: 120.0, g: 18.0, b: 22.0 }, 0.4)
+    let z = c.panel()
+    let u = c.suit()
+    let night = c.shadow()
+    soft_box(mut fb, c, 70.0, 90.0, 1060.0, 640.0, 60.0, 66.0, c.tint(Rgb { r: 150.0, g: 32.0, b: 34.0 }, night), 0.42)
+    soft_box(mut fb, c, 48.0, 40.0, 1104.0, 676.0, 46.0, 14.0, c.tint(Rgb { r: 120.0, g: 18.0, b: 22.0 }, night), 0.4)
 
     let s = c.s
     paint(mut fb, c, 38.0, 28.0, 1162.0, PANEL_H) { x, y =>
@@ -39,7 +40,7 @@ fn drip_case(mut fb: [u32], c: Canvas) {
         if d * s > 1.0 {
             (z.hot, 0.0)
         } else {
-            let col = mix(Rgb { r: 246.0, g: 74.0, b: 48.0 }, Rgb { r: 219.0, g: 38.0, b: 24.0 }, unit((y - 30.0) / 680.0))
+            let col = mix(c.tint(Rgb { r: 246.0, g: 74.0, b: 48.0 }, u.body[0]), c.tint(Rgb { r: 219.0, g: 38.0, b: 24.0 }, u.body[1]), unit((y - 30.0) / 680.0))
             if d > -16.0 {
                 let gx = case_distance(x + 0.5, y, low) - case_distance(x - 0.5, y, low)
                 let gy = case_distance(x, y + 0.5, low) - case_distance(x, y - 0.5, low)
@@ -77,9 +78,9 @@ fn drip_case(mut fb: [u32], c: Canvas) {
 
     well(mut fb, c, 640.0, 106.0, 496.0, 68.0, 34.0)
     plate(mut fb, c, 64.0, 306.0, 474.0, 164.0, z.soft)
-    plate(mut fb, c, 548.0, 306.0, 588.0, 164.0, rgb(128.0, 16.0, 30.0))
+    plate(mut fb, c, 548.0, 306.0, 588.0, 164.0, c.tint(rgb(128.0, 16.0, 30.0), z.deep))
 
-    let red_ink = Rgb { r: 176.0, g: 30.0, b: 30.0 }
+    let red_ink = c.tint(Rgb { r: 176.0, g: 30.0, b: 30.0 }, z.ink)
     text(mut fb, c, either(c, "glass", "oscillators"), 82.0, 326.0, 7.6, 1.7, red_ink, 1.0)
     text(mut fb, c, either(c, "velvet", "mixer"), 562.0, 326.0, 7.6, 1.7, z.soft, 1.0)
     if !c.solo { text_end(mut fb, c, "voices", 276.0, 326.0, 5.4, 1.1, red_ink, 0.8) }
@@ -101,12 +102,12 @@ fn drip_case(mut fb: [u32], c: Canvas) {
                     let dot = if t == 0 || t == 10 || t == 5 { 1.25 } else { 0.8 }
                     fill_circle(mut fb, c, cx + std.f32.cos(a) * (r + 3.4), cy + std.f32.sin(a) * (r + 3.4), dot, mark, 0.9)
                 }
-                let dark = if on_pink { Rgb { r: 168.0, g: 60.0, b: 62.0 } } else { z.deep }
+                let dark = if on_pink { c.tint(Rgb { r: 168.0, g: 60.0, b: 62.0 }, z.ink) } else { z.deep }
                 soft_box(mut fb, c, cx - r + 5.0, cy - r + 10.0, r * 2.0 - 8.0, r * 2.0 - 8.0, r - 4.0, 8.0, dark, 0.75)
                 text_mid(mut fb, c, widget_name(i, c), cx, w.y + w.h + 15.0, 5.8, 1.2, mark, 1.0)
             }
             .Slider => {
-                fill_box(mut fb, c, cx - 2.6, w.y, 5.2, w.h, 2.6, Rgb { r: 52.0, g: 3.0, b: 12.0 }, 1.0)
+                fill_box(mut fb, c, cx - 2.6, w.y, 5.2, w.h, 2.6, c.tint(Rgb { r: 52.0, g: 3.0, b: 12.0 }, night), 1.0)
                 for t in 0..5 {
                     let y = w.y + 8.0 + t.to_f32() * 20.0
                     line(mut fb, c, cx - 8.5, y, cx - 6.0, y, 0.9, z.soft, 0.4)
@@ -116,7 +117,7 @@ fn drip_case(mut fb: [u32], c: Canvas) {
             }
             .Key | .Grid | .Menu | .Step | .Voice | .Wave | .Range | .Toggle | .Chorus | .Cycle | .Octave => {
                 let r = if w.h > 55.0 { 13.0 } else { 12.0 }
-                let dark = if i >= W_VOICE && i < W_GLASS { Rgb { r: 176.0, g: 62.0, b: 64.0 } } else { z.deep }
+                let dark = if i >= W_VOICE && i < W_GLASS { c.tint(Rgb { r: 176.0, g: 62.0, b: 64.0 }, z.ink) } else { z.deep }
                 soft_box(mut fb, c, w.x + 1.0, w.y + 5.0, w.w - 2.0, w.h - 2.0, r, 4.5, dark, 0.85)
             }
             .Play => soft_box(mut fb, c, w.x + 3.0, w.y + 8.0, w.w - 6.0, w.h - 6.0, w.w * 0.5 - 3.0, 7.0, z.deep, 0.85)
@@ -136,8 +137,8 @@ pub fn draw_drop(mut fb: [u32], c: Canvas, x: f32, y: f32, r: f32, col: Rgb, a: 
 }
 
 fn plate(mut fb: [u32], c: Canvas, x: f32, y: f32, w: f32, h: f32, col: Rgb) {
-    let z = skin(DRIP).panel
-    let night = skin(DRIP).dark
+    let z = c.panel()
+    let night = c.shadow()
     soft_box(mut fb, c, x, y - 1.0, w, h, 24.0, 3.0, z.deep, 0.55)
     soft_box(mut fb, c, x, y + 2.0, w, h, 24.0, 2.0, z.soft, 0.35)
     lit_box(mut fb, c, x, y, w, h, 24.0, shade(col, 0.05, night), shade(col, -0.05, night), 0.25)
@@ -145,16 +146,16 @@ fn plate(mut fb: [u32], c: Canvas, x: f32, y: f32, w: f32, h: f32, col: Rgb) {
 
 /// The channel that the morph drop slides in: ice at one end, velvet at the other.
 fn well(mut fb: [u32], c: Canvas, x: f32, y: f32, w: f32, h: f32, r: f32) {
-    let z = skin(DRIP).panel
-    let night = skin(DRIP).dark
+    let z = c.panel()
+    let night = c.shadow()
     soft_box(mut fb, c, x - 1.0, y - 2.0, w + 2.0, h + 2.0, r, 3.5, z.deep, 0.8)
     soft_box(mut fb, c, x, y + 3.0, w, h, r, 2.5, z.soft, 0.5)
     let s = c.s
     paint(mut fb, c, x, y, x + w, y + h) { px, py =>
         let d = box_distance(px, py, x + w * 0.5, y + h * 0.5, w * 0.5, h * 0.5, r)
         let t = (px - x) / w
-        let ice = Rgb { r: 214.0, g: 240.0, b: 246.0 }
-        let col = if t < 0.45 { mix(ice, Rgb { r: 255.0, g: 176.0, b: 170.0 }, ramp(0.0, 0.45, t)) } else { mix(Rgb { r: 255.0, g: 176.0, b: 170.0 }, Rgb { r: 116.0, g: 8.0, b: 28.0 }, ramp(0.45, 1.0, t)) }
+        let ice = c.tint(Rgb { r: 214.0, g: 240.0, b: 246.0 }, z.cool)
+        let col = if t < 0.45 { mix(ice, c.tint(Rgb { r: 255.0, g: 176.0, b: 170.0 }, z.hot), ramp(0.0, 0.45, t)) } else { mix(c.tint(Rgb { r: 255.0, g: 176.0, b: 170.0 }, z.hot), c.tint(Rgb { r: 116.0, g: 8.0, b: 28.0 }, z.deep), ramp(0.45, 1.0, t)) }
         // cut glass on the left, a soft nap on the right
         let u = (px + py * 0.7) / 17.0
         let v = (px - py * 0.7) / 17.0
@@ -169,7 +170,7 @@ fn well(mut fb: [u32], c: Canvas, x: f32, y: f32, w: f32, h: f32, r: f32) {
 
 /// The dark glass of the screen, with a faint light behind the mascot.
 fn draw_glass(mut fb: [u32], c: Canvas) {
-    let k = skin(c.skin)
+    let k = c.style()
     let night = k.dark
     let s = c.s
     paint(mut fb, c, SCREEN_X, SCREEN_Y, SCREEN_X + SCREEN_W, SCREEN_Y + SCREEN_H) { x, y =>
@@ -182,4 +183,5 @@ fn draw_glass(mut fb: [u32], c: Canvas) {
         let glint = if slant > 480.0 && slant < 560.0 || slant > 572.0 && slant < 584.0 { 0.022 } else { 0.0 }
         (shade(mix(base, k.glass[2], warm * warm * 0.75), edge + glint, night), cover(d, s))
     }
+    if c.theme >= QUD && c.theme <= KERBAL { game_mark(mut fb, c, c.theme, 94.0, 87.0, 0.54, k.screen) }
 }

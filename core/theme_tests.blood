@@ -1,0 +1,82 @@
+namespace drip
+
+test "themes change every face without changing the sound or the skin" {
+    provide { std.Unsafe } { provide { Room } { with_panel(32, 0u64) } }
+}
+
+fn theme_touch(mut p: Panel) {
+    assert p.theme == ORIGINAL && p.theme_count() == OMARCHY
+    for face in 0i32..3i32 {
+        pick_face(mut p, face)
+        click(mut p, 1118.0, 75.0)
+        assert p.themes == 0
+        click(mut p, 254.0, 72.0)
+        assert p.themes == 1
+        let before = p.params
+        let deeper = p.deep
+        count_events(mut p, EV_THEME)
+        for id in 1i32..OMARCHY {
+            let (x, y, w, h) = p.theme_place(id)
+            p.worn = p.dress()
+            click(mut p, x + w * 0.5, y + h * 0.5)
+            assert p.theme == id && p.worn == 0 && p.open == MENU && p.face() == face
+            let event = p.poll()
+            assert event.kind == EV_THEME && event.id == id && p.poll().kind == 0
+            let c = p.surface(1200, 760)
+            assert c.theme == id && !c.crystals()
+            assert c.clip(20.0, 10.0, 60.0, 30.0).theme == id
+            assert (brightness(c.screen().ink) - brightness(c.screen().light)).abs() > 128.0
+            assert brightness(c.panel().light) > brightness(c.panel().ink)
+        }
+        for i in 0..P_COUNT { assert before[i] == p.params[i] }
+        for i in 0..DEEP { assert deeper[i] == p.deep[i] }
+        p.colour(-1)
+        p.colour(OMARCHY + 1)
+        assert p.theme == KERBAL
+        click(mut p, 120.0, 72.0)
+        click(mut p, coat_x(DX) + 50.0, COAT_Y + 30.0)
+        assert p.skin == DX && p.theme == KERBAL
+        click(mut p, 254.0, 72.0)
+        click(mut p, 125.0, 128.0)
+        assert p.theme == ORIGINAL && p.surface(1200, 760).crystals()
+        p.shut_library()
+    }
+}
+
+fn try_desktop(mut p: Panel, text: str) -> bool {
+    let bytes: [u8; 512] = [0; 512]
+    let n = copy_text(text, mut bytes)
+    p.read_desktop(bytes[0..n.to_u64()])
+}
+
+test "Omarchy follows complete palettes, survives a swap and respects manual choices" {
+    provide { std.Unsafe } { provide { Room } { with_panel(33, 0u64) } }
+}
+
+fn desktop_touch(mut p: Panel) {
+    p.colour(OMARCHY)
+    assert p.surface(1200, 760).theme == ORIGINAL
+    assert try_desktop(mut p, "mode = 'dark'\n background = '#121212'\r\nforeground='#Bebebe'\naccent = '#e68e0d' # amber\nyellow='#b91c1c'\ncyan='#bebebe'")
+    assert p.theme_count() == OMARCHY + 1 && p.surface(1200, 760).theme == OMARCHY
+    assert p.desktop[2] == 0xe68e0du32 && p.desktop[3] == 0xb91c1cu32
+    p.worn = p.dress()
+    assert !try_desktop(mut p, "background='#ffffff'\nforeground='#12z456'\naccent='#ff5500'")
+    assert !try_desktop(mut p, "background='#ffffff'\nforeground='#ffffff'\naccent='#ff5500'")
+    assert !try_desktop(mut p, "# background='#000000'\nforeground='#eeeeee'\naccent='#ff5500'")
+    assert p.desktop[0] == 0x121212u32 && p.worn == p.dress()
+    assert try_desktop(mut p, "background='#ffffff'\nforeground='#002233'\ncolor4='#0066ff'\ncolor3='#ba4400'\ncolor6='#006644'")
+    assert p.worn == 0 && p.desktop[2] == 0x0066ffu32 && p.desktop[4] == 0x006644u32
+    assert p.surface(1200, 760).screen().ink.r == 255.0
+    p.colour(QUD)
+    p.worn = p.dress()
+    assert try_desktop(mut p, "background='#121212'\nforeground='#bebebe'\naccent='#ff5500'")
+    assert p.worn == p.dress() && p.surface(1200, 760).theme == QUD
+    assert p.poll().kind == 0
+    click(mut p, 1118.0, 75.0)
+    click(mut p, 254.0, 72.0)
+    click(mut p, 880.0, 134.0)
+    assert p.theme == OMARCHY && p.poll().kind == EV_THEME
+    p.can_link = 1
+    click(mut p, 880.0, 134.0)
+    assert p.poll().kind == EV_LINK_THEME
+}

@@ -1,0 +1,72 @@
+/// The app and plugin both read Omarchy's flat colors.toml. Only quoted #rrggbb values matter.
+namespace drip
+
+fn skip_space(line: [u8], start: u64) -> u64 {
+    let i = start
+    while i < line.len() && (line[i] == ' ' || line[i] == 9 || line[i] == 13) { i += 1 }
+    i
+}
+
+fn desktop_rgb(line: [u8], start: u64) -> i32 {
+    let at = skip_space(line, start)
+    if at + 9 > line.len() || (line[at] != '"' && line[at] != 39) || line[at + 1] != '#' || line[at + 8] != line[at] { return -1 }
+    let end = skip_space(line, at + 9)
+    if end < line.len() && line[end] != '#' { return -1 }
+    let colour = 0i32
+    for i in at + 2..at + 8 {
+        let n = line[i].to_i32()
+        colour *= 16
+        if n >= 48 && n <= 57 { colour += n - 48 }
+        else if n >= 65 && n <= 70 { colour += n - 55 }
+        else if n >= 97 && n <= 102 { colour += n - 87 }
+        else { return -1 }
+    }
+    colour
+}
+
+const DESKTOP_KEYS: [str; 9] = ["background", "foreground", "accent", "yellow", "cyan", "color3", "color6", "color4", "blue"]
+
+fn desktop_line(line: [u8], mut found: [i32; 9]) {
+    let start = skip_space(line, 0)
+    for k in 0..9 {
+        let name = DESKTOP_KEYS[k]
+        let end = start + name.len()
+        if end >= line.len() { continue }
+        let same = true
+        for i in 0..name.len() { if line[start + i] != name.byte(i) { same = false; break } }
+        if !same { continue }
+        let eq = skip_space(line, end)
+        if eq < line.len() && line[eq] == '=' { found[k] = desktop_rgb(line, eq + 1) }
+    }
+}
+
+/// A theme swap may briefly leave a partial file. Keep the last good palette until it is ready.
+fn Panel.read_desktop(mut p: Panel, bytes: [u8]) -> bool {
+    if bytes.len() == 0 || bytes.len() > 65536 { return false }
+    let found: [i32; 9] = [-1; 9]
+    let start = 0u64
+    for i in 0..bytes.len() {
+        if bytes[i] == 10 {
+            desktop_line(bytes[start..i], mut found)
+            start = i + 1
+        }
+    }
+    if start < bytes.len() { desktop_line(bytes[start..bytes.len()], mut found) }
+    if found[2] < 0 { found[2] = if found[8] >= 0 { found[8] } else { found[7] } }
+    if found[0] < 0 || found[1] < 0 || found[2] < 0 { return false }
+    if (brightness(unpack_rgb(found[0].to_u32())) - brightness(unpack_rgb(found[1].to_u32()))).abs() < 64.0 { return false }
+    for i in 3..5 {
+        if found[i] < 0 { found[i] = if found[i + 2] >= 0 { found[i + 2] } else { found[1] } }
+    }
+    // Some palettes use the same grey for cyan and text. Keep a selected key distinct.
+    if found[4] == found[1] { found[4] = found[2] }
+    let changed = false
+    for i in 0..5 {
+        let col = found[i].to_u32()
+        if col != p.desktop[i] { changed = true }
+        p.desktop[i] = col
+    }
+    if changed && p.theme == OMARCHY { p.worn = 0 }
+    if changed && p.open == MENU { p.stale = 1 }
+    true
+}

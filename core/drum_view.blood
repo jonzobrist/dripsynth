@@ -7,7 +7,7 @@ const BLACK: Rgb = Rgb { r: 0.0, g: 0.0, b: 0.0 }
 // ---- the case
 
 fn draw_drum_case(mut fb: [u32], c: Canvas) {
-    let k = skin(c.skin)
+    let k = c.style()
     paint(mut fb, c, 0.0, 0.0, PANEL_W + 1.0, PANEL_H + 1.0) { x, y =>
         (mix(k.table[0], k.table[1], ramp(1.0, 0.1, length((x - 600.0) / 640.0, (y - 370.0) / 430.0))), 1.0)
     }
@@ -15,10 +15,10 @@ fn draw_drum_case(mut fb: [u32], c: Canvas) {
 }
 
 fn draw_drum_body(mut fb: [u32], c: Canvas) {
-    let k = skin(c.skin)
-    let z = suit(c.skin)
+    let k = c.style()
+    let z = c.suit()
     let dark = k.dark
-    let bright = c.skin == PLASTIC
+    let bright = c.white_case()
     if c.skin == WALNUT { walnut_body(mut fb, c) } else {
         soft_box(mut fb, c, 58.0, 76.0, 1084.0, 652.0, 40.0, 44.0, dark, 0.32)
         soft_box(mut fb, c, 42.0, 40.0, 1116.0, 674.0, 24.0, 8.0, dark, 0.34)
@@ -64,7 +64,7 @@ fn draw_drum_body(mut fb: [u32], c: Canvas) {
 
 /// A shallow tray in the case.
 fn sunk(mut fb: [u32], c: Canvas, x: f32, y: f32, w: f32, h: f32, r: f32, col: Rgb, dark: Rgb) {
-    fill_box(mut fb, c, x, y + 1.4, w, h, r, WHITE, if c.skin == PLASTIC { 0.9 } else { 0.13 })
+    fill_box(mut fb, c, x, y + 1.4, w, h, r, WHITE, if c.white_case() { 0.9 } else { 0.13 })
     fill_box(mut fb, c, x, y - 0.6, w, h, r, shade(col, -0.24, dark), 1.0)
     fill_box(mut fb, c, x, y + 0.8, w, h - 0.8, r, col, 1.0)
 }
@@ -218,22 +218,22 @@ fn Panel.filled(p: Panel, part: i32) -> bool {
 }
 
 fn key_box(mut fb: [u32], c: Canvas, d: Piece, r: f32, tone: Rgb, press: f32, hover: f32) {
-    let dark = skin(c.skin).dark
+    let dark = c.shadow()
     let y = d.y + press * 1.6
     fill_box(mut fb, c, d.x, d.y + 2.6, d.w, d.h - 1.0, r, dark, 0.34)
     lit_box(mut fb, c, d.x, y, d.w, d.h - 1.0, r, shade(tone, 0.07 + hover * 0.09, dark), shade(tone, -0.05 - press * 0.05, dark), 0.26)
 }
 
 fn Panel.draw_piece(p: Panel, mut fb: [u32], c: Canvas, i: u64, d: Piece, tele: [f32]) {
-    let z = suit(c.skin)
-    let dark = skin(c.skin).dark
+    let z = c.suit()
+    let dark = c.shadow()
     let press = p.pads.press[i]
     let hover = p.pads.hover[i]
     let mx = d.x + d.w * 0.5
     let my = d.y + d.h * 0.5
     let k = d.index.to_u64()
-    let hot = accent(c.skin)
-    let lit_ink = on_accent(c.skin)
+    let hot = c.tint(accent(c.skin), z.tones[0])
+    let lit_ink = c.tint(on_accent(c.skin), dark)
     match d.bit {
         .Pad => {
             let lane = PADS[k]
@@ -265,15 +265,15 @@ fn Panel.draw_piece(p: Panel, mut fb: [u32], c: Canvas, i: u64, d: Piece, tele: 
             let light = unit(tele[427 + k])
             let on = d.index == p.pads.lane
             let a = if lane_heard(p.deep, k) { 1.0 } else { 0.36 }
-            let ink = if c.skin == PLASTIC { z.ink } else { z.board_ink }
-            if on || hover > 0.05 { fill_box(mut fb, c, d.x, d.y, d.w, d.h, 6.0, if c.skin == PLASTIC { WHITE } else { z.cells[0] }, if on { 1.0 } else { hover * 0.5 }) }
+            let ink = if c.white_case() { z.ink } else { z.board_ink }
+            if on || hover > 0.05 { fill_box(mut fb, c, d.x, d.y, d.w, d.h, 6.0, if c.white_case() { WHITE } else { z.cells[0] }, if on { 1.0 } else { hover * 0.5 }) }
             fill_box(mut fb, c, d.x + 4.0, d.y + 5.0, 3.6 + light * 2.0, 10.4, 1.8, tone, a)
             text(mut fb, c, LANE_NAMES[k], d.x + 11.5, d.y + 12.7, if k == 4 { 4.6 } else { 5.5 }, 1.12, ink, a)
         }
         .Mute | .Solo => {
             let mute = d.bit is .Mute
             let on = p.deep[lane_id(k, if mute { L_MUTE } else { L_SOLO })] >= 0.5
-            let col = if on { if mute { hot } else { z.tones[1] } } else { shade(z.bed, if c.skin == PLASTIC { 0.45 } else { 0.12 }, dark) }
+            let col = if on { if mute { hot } else { z.tones[1] } } else { shade(z.bed, if c.white_case() { 0.45 } else { 0.12 }, dark) }
             fill_box(mut fb, c, d.x, d.y + 2.0, d.w, d.h - 4.0, 4.6, col, 1.0)
             if hover > 0.05 { fill_box(mut fb, c, d.x, d.y + 2.0, d.w, d.h - 4.0, 4.6, WHITE, hover * 0.2) }
             text_mid(mut fb, c, if mute { "m" } else { "s" }, mx, my + 2.4, 5.2, 1.1, if on { if mute { lit_ink } else { dark } } else { z.board_ink }, if on { 1.0 } else { 0.55 })
@@ -282,7 +282,7 @@ fn Panel.draw_piece(p: Panel, mut fb: [u32], c: Canvas, i: u64, d: Piece, tele: 
         .Count => {
             let len = part_len(p.deep, p.part())
             let now = p.plays(tele, d.index)
-            let ink = if c.skin == PLASTIC { z.ink } else { z.board_ink }
+            let ink = if c.white_case() { z.ink } else { z.board_ink }
             if now { fill_box(mut fb, c, d.x, d.y, d.w, 11.0, 5.0, hot, 1.0) } else if hover > 0.05 { fill_box(mut fb, c, d.x, d.y, d.w, 11.0, 5.0, WHITE, hover * 0.2) }
             let l = label()
             l.number(d.index + 1)
@@ -312,8 +312,8 @@ fn Panel.draw_piece(p: Panel, mut fb: [u32], c: Canvas, i: u64, d: Piece, tele: 
             let used = d.index <= choice(p.deep[B_CHAIN_LEN], CHAIN)
             let on = p.deep[B_CHAIN] >= 0.5
             let now = on && tele[4] > 0.5 && tele[440].to_i32() == d.index
-            let ink = if c.skin == PLASTIC { z.ink } else { z.board_ink }
-            fill_box(mut fb, c, d.x, d.y + 5.0, d.w, 25.0, 5.0, if now { hot } else if used { if c.skin == PLASTIC { WHITE } else { z.cells[0] } } else { z.bed }, if used { 1.0 } else { 0.55 })
+            let ink = if c.white_case() { z.ink } else { z.board_ink }
+            fill_box(mut fb, c, d.x, d.y + 5.0, d.w, 25.0, 5.0, if now { hot } else if used { if c.white_case() { WHITE } else { z.cells[0] } } else { z.bed }, if used { 1.0 } else { 0.55 })
             if hover > 0.05 { fill_box(mut fb, c, d.x, d.y + 5.0, d.w, 25.0, 5.0, hot, hover * 0.22) }
             if used { text_mid(mut fb, c, PART_NAMES[choice(p.deep[B_SLOT + k], PARTS).to_u64()], mx, my + 2.8, 6.4, 1.35, if now { lit_ink } else { ink }, if on { 1.0 } else { 0.5 }) } else { fill_circle(mut fb, c, mx, my, 1.3, ink, 0.4) }
         }
@@ -343,7 +343,7 @@ fn Panel.draw_piece(p: Panel, mut fb: [u32], c: Canvas, i: u64, d: Piece, tele: 
         }
         .Tempo | .Swing => {
             let tempo = d.bit is .Tempo
-            let ink = if c.skin == PLASTIC { z.ink } else { z.board_ink }
+            let ink = if c.white_case() { z.ink } else { z.board_ink }
             fill_box(mut fb, c, d.x, d.y, d.w, d.h - 0.6, 10.0, z.bed, 1.0)
             if hover > 0.05 { frame_box(mut fb, c, d.x + 0.8, d.y + 0.8, d.w - 1.6, d.h - 2.2, 9.4, 1.4, hot, hover) }
             let l = label()
@@ -380,8 +380,8 @@ fn frame_box(mut fb: [u32], c: Canvas, x: f32, y: f32, w: f32, h: f32, r: f32, w
 }
 
 fn Panel.draw_cell(p: Panel, mut fb: [u32], c: Canvas, d: Piece, tele: [f32], press: f32, hover: f32) {
-    let z = suit(c.skin)
-    let dark = skin(c.skin).dark
+    let z = c.suit()
+    let dark = c.shadow()
     let lane = d.index / 16
     let step = d.index % 16
     let k = cell_of(p.deep[p.cell_here(lane, step)])
@@ -391,8 +391,8 @@ fn Panel.draw_cell(p: Panel, mut fb: [u32], c: Canvas, d: Piece, tele: [f32], pr
     let tone = lane_tone(z, lane)
     let base = z.cells[(step / 4 % 2).to_u64()]
     let quiet = if past { 0.3 } else { 1.0 }
-    if lane == p.pads.lane && !past { base = mix(base, tone, if c.skin == PLASTIC { 0.13 } else { 0.1 }) }
-    if now { base = mix(base, if c.skin == PLASTIC { dark } else { WHITE }, 0.2) }
+    if lane == p.pads.lane && !past { base = mix(base, tone, if c.white_case() { 0.13 } else { 0.1 }) }
+    if now { base = mix(base, if c.white_case() { dark } else { WHITE }, 0.2) }
     let x = d.x
     let y = d.y
     fill_box(mut fb, c, x, y + 0.9, d.w, d.h, 5.4, dark, 0.14 * quiet)
@@ -425,8 +425,8 @@ fn Panel.draw_cell(p: Panel, mut fb: [u32], c: Canvas, d: Piece, tele: [f32], pr
 }
 
 fn Panel.draw_step_key(p: Panel, mut fb: [u32], c: Canvas, d: Piece, tele: [f32], press: f32, hover: f32) {
-    let z = suit(c.skin)
-    let dark = skin(c.skin).dark
+    let z = c.suit()
+    let dark = c.shadow()
     let tone = lane_tone(z, p.pads.lane)
     let k = cell_of(p.deep[p.cell_here(p.pads.lane, d.index)])
     let past = d.index >= part_len(p.deep, p.part())
@@ -485,11 +485,11 @@ fn Panel.draw_step_key(p: Panel, mut fb: [u32], c: Canvas, d: Piece, tele: [f32]
 }
 
 fn Panel.draw_drum_dial(p: Panel, mut fb: [u32], c: Canvas, i: u64, d: Piece) {
-    let z = suit(c.skin)
-    let dark = skin(c.skin).dark
+    let z = c.suit()
+    let dark = c.shadow()
     let s = c.s
     let voice = d.index < 8
-    let tone = if voice { lane_tone(z, p.pads.lane) } else { accent(c.skin) }
+    let tone = if voice { lane_tone(z, p.pads.lane) } else { c.tint(accent(c.skin), z.tones[0]) }
     let hover = p.pads.hover[i]
     let press = p.pads.press[i]
     let v = p.pads.shown[i]
@@ -560,7 +560,7 @@ fn draw_carrot(mut fb: [u32], c: Canvas, x: f32, y: f32, a: f32) {
 
 /// A row of the screen with an arrow at both ends.
 fn Panel.draw_choice(p: Panel, mut fb: [u32], c: Canvas, first: u64, what: str, name: view str, bright: bool) {
-    let z = skin(c.skin).screen
+    let z = c.screen()
     let l = piece(first)
     let r = piece(first + 1)
     fill_box(mut fb, c, l.x, l.y, r.x + r.w - l.x, l.h, 9.0, z.light, if bright { 0.11 } else { 0.06 })
@@ -580,8 +580,8 @@ fn Panel.draw_choice(p: Panel, mut fb: [u32], c: Canvas, first: u64, what: str, 
 }
 
 fn Panel.draw_drum_screen(p: Panel, mut fb: [u32], c: Canvas, tele: [f32]) {
-    let z = skin(c.skin).screen
-    let u = suit(c.skin)
+    let z = c.screen()
+    let u = c.suit()
     let on = tele[4] > 0.5
     let m = p.mood(tele)
     m.squash = std.f32.clamp(m.squash, -0.6, 0.8)
@@ -716,7 +716,7 @@ fn Panel.drum_frame(mut p: Panel, mut fb: [u32], back: [u32], c: Canvas, fresh: 
         let r = p.menu_part(c)
         restore(mut fb, back, r)
         if p.open == MENU { p.draw_menu(mut fb, r) } else { p.draw_settings(mut fb, c) }
-        if p.skin == DX { draw_crystals(mut fb, r.clip(SHEET_X + 2.0, SHEET_Y + 2.0, SHEET_W - 4.0, SHEET_H - 4.0)) }
+        if c.crystals() { draw_crystals(mut fb, r.clip(SHEET_X + 2.0, SHEET_Y + 2.0, SHEET_W - 4.0, SHEET_H - 4.0)) }
         if p.open == MENU { p.draw_coats(mut fb, r) }
         p.stale = 0
         return grow_rects(mut rects, count, r)
@@ -724,7 +724,7 @@ fn Panel.drum_frame(mut p: Panel, mut fb: [u32], back: [u32], c: Canvas, fresh: 
     let r = c.clip(SCREEN_X, SCREEN_Y, SCREEN_W, SCREEN_H)
     restore(mut fb, back, r)
     p.draw_drum_screen(mut fb, r, tele)
-    if p.skin == DX { draw_crystals(mut fb, c.clip(SCREEN_X + 6.0, SCREEN_Y + 6.0, SCREEN_W - 12.0, SCREEN_H - 12.0)) }
+    if c.crystals() { draw_crystals(mut fb, c.clip(SCREEN_X + 6.0, SCREEN_Y + 6.0, SCREEN_W - 12.0, SCREEN_H - 12.0)) }
     grow_rects(mut rects, count, r)
 }
 

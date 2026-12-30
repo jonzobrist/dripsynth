@@ -23,7 +23,7 @@ canvas{display:block;touch-action:none;outline:none;user-select:none;-webkit-use
 </style>
 </head>
 <body>
-<main id="stage"><canvas id="panel" tabindex="0" role="application" aria-label="drip, a synthesizer. Letter keys A to apostrophe play notes, Z and X change the octave, space starts and stops the sequencer, left and right arrows change the sound. Click the name of the sound to open the library. The button in the top right corner of the case opens a menu: turn drip into a mono synth or a drum machine, pick a skin, open the library or the advanced pages, or set up a MIDI keyboard and the computer keys. Sound files can be dropped anywhere."></canvas></main>
+<main id="stage"><canvas id="panel" tabindex="0" role="application" aria-label="drip, a synthesizer. Letter keys A to apostrophe play notes, Z and X change the octave, space starts and stops the sequencer, left and right arrows change the sound. Click the name of the sound to open the library. The button in the top right corner of the case opens a menu: turn drip into a mono synth or a drum machine, pick a skin or colour theme, open the library or the advanced pages, or set up a MIDI keyboard and the computer keys. Sound files can be dropped anywhere."></canvas></main>
 <input id="letters" type="text" tabindex="-1" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Letters for drip">
 <input id="files" type="file" multiple hidden>
 <p id="say" role="status">Tap a key<span>, or press space to start the beat</span></p>
@@ -37,14 +37,11 @@ const $ = id => document.getElementById(id);
 const stage = $('stage'), canvas = $('panel'), say = $('say'), letters = $('letters'), files = $('files');
 const ctx = canvas.getContext('2d', { alpha: false });
 const bytes = Uint8Array.from(atob($('wasm').textContent), c => c.charCodeAt(0));
-const COUNT = 74, PRESET = 39, PLAY = 34, SAVED = 'drip.panel.1', SKIN = 'drip.skin', RULES = 'drip.midi.1', INPUT = 'drip.midi.in', DEEPS = 'drip.deep.1', BOOK = 'drip.book.1';
+const COUNT = 74, PRESET = 39, PLAY = 34, SAVED = 'drip.panel.1', SKIN = 'drip.skin', THEME = 'drip.theme', RULES = 'drip.midi.1', INPUT = 'drip.midi.in', DEEPS = 'drip.deep.1', BOOK = 'drip.book.1';
 // the kinds of files, to match core/files.blood, and more bytes than any file of sounds has
 const F_BOOK = 2, BIGGEST = 4 << 20;
 // a setting and the answers of the MIDI side, to match core/midi.blood
 const S_FOUND = 9, M_PARAM = 1, M_LOAD = 10, M_SET = 11, M_DEEP = 14;
-// the table and the ink of each skin, to match core/skins.blood
-const TABLES = [['#dee1e0', '#1a1e22'], ['#a6bebb', '#080707'], ['#bac4d0', '#060709'], ['#f7cdc5', '#5a0f18'], ['#d6c4ac', '#160c07']];
-
 // a letter as drip wants it: small and plain, or 0
 const TYPED = { Backspace: 8, Enter: 13, Escape: 27 };
 const letter = c => { const n = c.toLowerCase().charCodeAt(0); return n >= 32 && n < 127 ? n : 0; };
@@ -161,11 +158,77 @@ const start = async () => {
   } catch {}
 
   // ---- how it looks
-  const dress = i => { [document.documentElement.style.background, document.body.style.color] = TABLES[i]; document.body.style.background = TABLES[i][0]; };
+  const dress = () => {
+    const colour = i => '#' + w.drip_panel_table(panel, i).toString(16).padStart(6, '0');
+    document.documentElement.style.background = document.body.style.background = colour(0);
+    document.body.style.color = colour(1);
+  };
+  const canLink = self === top && typeof window.showOpenFilePicker === 'function' && /Linux/.test(navigator.platform);
+  if (canLink) w.drip_panel_link_theme(panel);
+
+  // A browser needs the user's permission for this one file. A handle can live in IndexedDB,
+  // but only the browser decides whether its read permission survives the next visit.
+  const desktopFile = handle => new Promise((resolve, reject) => {
+    const db = indexedDB.open('drip.themes', 1);
+    db.onupgradeneeded = () => db.result.createObjectStore('files');
+    db.onerror = () => reject(db.error);
+    db.onsuccess = () => {
+      try {
+        const tx = db.result.transaction('files', handle ? 'readwrite' : 'readonly');
+        const store = tx.objectStore('files');
+        const request = handle ? store.put(handle, 'omarchy') : store.get('omarchy');
+        tx.oncomplete = () => resolve(request.result);
+        tx.onabort = () => reject(tx.error);
+      } catch (e) { reject(e); }
+      finally { db.result.close(); }
+    };
+  });
+  let following = 0, refresh = 0;
+  const stopFollowing = () => { clearTimeout(refresh); return ++following; };
+  const follow = async (handle, turn, first = true) => {
+    try {
+      const file = await handle.getFile();
+      if (!file.size || file.size > 65536) throw new Error();
+      const data = new Uint8Array(await file.arrayBuffer());
+      if (turn !== following) return;
+      const at = block(data.length);
+      new Uint8Array(w.memory.buffer, at, data.length).set(data);
+      const id = w.drip_panel_omarchy(panel, at, data.length);
+      w.blood_free(at, data.length, 16);
+      if (!id) throw new Error();
+      if (first) {
+        turn = stopFollowing();
+        w.drip_panel_theme(panel, id);
+        try { localStorage.setItem(THEME, 'omarchy'); } catch {}
+        desktopFile(handle).catch(() => {});
+      }
+      dress();
+    } catch (e) {
+      if (turn !== following) return;
+      if (first || e.name === 'NotAllowedError') return tell('Choose Omarchy’s colors.toml again in the themes menu.');
+      // The folder can briefly disappear while Omarchy swaps themes.
+    }
+    refresh = setTimeout(() => follow(handle, turn, false), 1500);
+  };
+  const linkTheme = async () => {
+    try {
+      const [handle] = await showOpenFilePicker({ types: [{ description: 'Omarchy colors.toml', accept: { 'text/plain': ['.toml'] } }] });
+      follow(handle, following);
+    } catch (e) {
+      if (e.name !== 'AbortError') tell('This browser could not open the theme file.');
+    }
+  };
   try {
-    const i = Number(localStorage.getItem(SKIN));
-    if (TABLES[i]) { w.drip_panel_skin(panel, i); dress(i); }
+    const skin = Number(localStorage.getItem(SKIN)), theme = localStorage.getItem(THEME);
+    if (Number.isInteger(skin)) w.drip_panel_skin(panel, skin);
+    if (theme === 'omarchy' && canLink) {
+      const turn = following;
+      desktopFile().then(async handle => {
+        if (handle && await handle.queryPermission() === 'granted' && following === turn) follow(handle, turn);
+      }).catch(() => {});
+    } else if (Number.isInteger(Number(theme))) w.drip_panel_theme(panel, Number(theme));
   } catch {}
+  dress();
 
   // ---- sound, which a browser only allows after a click or a key
   let audio = null, send = null, waiting = [];
@@ -243,7 +306,9 @@ const start = async () => {
       if (kind === 7) rule(id, value);
       if (kind === 8) w.drip_midi_learn(midi, id);
       if (kind === 9) connect(id);
-      if (kind === 6) { dress(id); try { localStorage.setItem(SKIN, id); } catch {} }
+      if (kind === 18) { stopFollowing(); dress(); try { localStorage.setItem(THEME, id); } catch {} }
+      if (kind === 19) wish(-1);
+      if (kind === 6) { dress(); try { localStorage.setItem(SKIN, id); } catch {} }
       if (kind === 10) { deep[id] = value; post(T_DEEP, id, value); save(); }
       if (kind === 11) wish(0);
       if (kind === 12 || kind === 13) wish(id);
@@ -303,12 +368,16 @@ const start = async () => {
     if (self !== top) tell('If no file came, open drip in a window of its own to save.');
   };
   // Browsers open and save only right after a click, and a window for files that opens while the
-  // button is down swallows the letting go. So a wish waits for the hand: 0 opens, the rest save.
+  // button is down swallows the letting go. So a wish waits for the hand: -1 links a theme, 0 opens, the rest save.
   const wishes = new Set();
   const grant = () => {
     const all = [...wishes];
     wishes.clear();
-    for (const kind of all) if (kind) saveFile(kind); else files.click();
+    for (const kind of all) {
+      if (kind === -1) linkTheme();
+      else if (kind) saveFile(kind);
+      else files.click();
+    }
   };
   const wish = kind => { wishes.add(kind); if (finger === null) grant(); };
   const carries = e => e.dataTransfer?.types.includes('Files');
