@@ -386,12 +386,14 @@ const start = async () => {
   addEventListener('drop', e => { if (carries(e)) { e.preventDefault(); takeFiles(e.dataTransfer.files); } });
 
   // ---- picture
+  // A narrow window on a laptop still has a mouse or trackpad. Only turn on a phone.
+  const touchOnly = matchMedia('(pointer: coarse) and (not (any-pointer: fine))');
   let W = 0, H = 0, fb = 0, back = 0, image = null, turned = false, detail = 1, cssW = 0, cssH = 0;
   const fit = () => {
     const vw = innerWidth, vh = innerHeight;
-    turned = vw < 700 && vh > vw * 1.2;
+    turned = touchOnly.matches && screen.width < 700 && vw < 700 && vh > vw * 1.2;
     const [a, b] = turned ? [vh, vw] : [vw, vh];
-    const s = Math.min(a / 1200, b / 760, 1.6);
+    const s = Math.min(a / 1200, b / 760);
     cssW = 1200 * s; cssH = 760 * s;
     const px = Math.min((devicePixelRatio || 1) * detail, 2600 / cssW);
     const nw = Math.max(16, Math.round(cssW * px)), nh = Math.max(16, Math.round(cssH * px));
@@ -406,7 +408,9 @@ const start = async () => {
     image = null;
   };
   // The keyboard of a phone takes room too, but then nothing should turn or shrink.
-  addEventListener('resize', () => { if (document.activeElement !== letters) fit(); });
+  const refit = () => { if (document.activeElement !== letters) fit(); };
+  addEventListener('resize', refit);
+  touchOnly.addEventListener('change', refit);
   fit();
 
   let last = performance.now(), slow = 0, cursor = -1;

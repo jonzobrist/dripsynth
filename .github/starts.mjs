@@ -50,7 +50,29 @@ const look = `(() => {
 })()`;
 for (;;) {
   seen = (await ask('Runtime.evaluate', { expression: look })).result.value;
-  if (seen === 'drawn') done(0, `The synth was on the screen after ${((Date.now() - began) / 1000).toFixed(1)} s.`);
+  if (seen === 'drawn') break;
   if (seen?.includes('needs a browser')) done(1, seen);
   await sleep(200);
 }
+
+// A tiled laptop window can be just as tall and narrow as a phone.
+const checkFit = async (width, height, { mobile = false, turned = false } = {}) => {
+  await ask('Emulation.setTouchEmulationEnabled', { enabled: mobile });
+  await ask('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: width, screenHeight: height, deviceScaleFactor: 1, mobile });
+  const { result } = await ask('Runtime.evaluate', {
+    expression: `new Promise(resolve => requestAnimationFrame(() => {
+      const { width, height } = document.querySelector('canvas').getBoundingClientRect();
+      resolve([width, height]);
+    }))`, awaitPromise: true, returnByValue: true,
+  });
+  const [w, h] = result.value;
+  const ratio = turned ? 760 / 1200 : 1200 / 760;
+  if (Math.abs(w - Math.min(width, height * ratio)) > 1 || Math.abs(h - w / ratio) > 1)
+    done(1, `Unexpected panel size ${w}x${h} in a ${width}x${height} ${mobile ? 'phone' : 'desktop'} window.`);
+};
+await checkFit(600, 900);
+await checkFit(2560, 1440);
+await checkFit(390, 844);
+await checkFit(390, 844, { mobile: true, turned: true });
+await checkFit(844, 390, { mobile: true });
+done(0, `The synth was drawn and fit desktop and phone screens in ${((Date.now() - began) / 1000).toFixed(1)} s.`);
