@@ -8,9 +8,9 @@
 <p align="center"><b><a href="https://github.com/jondot/dripsynth/raw/main/media/drip.mp4">▶ Get the video with sound</a></b> (35 seconds, 6 MB)<br>
 Every sound in the song is drip: 15 of them, mixed together.</p>
 
-<p align="center"><b><a href="https://jondot.github.io/dripsynth/">▶ Play drip in your browser</a></b></p>
+<p align="center"><b><a href="https://jonzobrist.github.io/dripsynth/">▶ Play drip with themes in your browser</a></b></p>
 
-<p align="center"><b><a href="https://github.com/jondot/dripsynth/releases/latest">⬇ Download drip</a></b><br>
+<p align="center"><b><a href="https://github.com/jondot/dripsynth/releases/latest">⬇ Download the original upstream release</a></b><br>
 <a href="https://github.com/jondot/dripsynth/releases/latest/download/drip.html">App</a> (any computer, opens in a browser) · Plugin for
 <a href="https://github.com/jondot/dripsynth/releases/latest/download/drip-windows.zip">Windows</a>,
 <a href="https://github.com/jondot/dripsynth/releases/latest/download/drip-mac.zip">Mac</a> and
@@ -251,7 +251,9 @@ In a Linux browser with the File System Access API, open drip in its own tab and
 You need Blood 0.0.26. On Linux you also need a C compiler and the X11 headers, and on a Mac you need Xcode's command line tools.
 `./build.sh windows` and `./build.sh mac` build those plugins from Linux; the top of the script lists what they need.
 
-Every push is built and tried on Windows, Mac and Linux by `.github/workflows/build.yml`. To make a release, set the number in `VERSION`, write what changed in `CHANGELOG.md`, then press **Run workflow** under Actions with **release** ticked, or push a tag such as `v1.0.0`.
+This fork serves the playable app from the root of the `gh-pages` branch. To update the site, build and test the app, then publish `out/drip.html` as `index.html` on that branch. Pushing source changes alone leaves the live version in place.
+
+The `.github/workflows/build.yml` workflow builds and tests pushes to `main` on Windows, Mac and Linux. To make a release, set the number in `VERSION`, write what changed in `CHANGELOG.md`, then press **Run workflow** under Actions with **release** ticked, or push a tag such as `v1.0.0`.
 
 ## Where things are
 
