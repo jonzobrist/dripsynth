@@ -17,15 +17,17 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    env:
+      THEMED_REF: refs/heads/feature/themes-omarchy
+      BLOOD_CC: clang-18
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - name: Test and build the themed app
-        if: github.ref == 'refs/heads/feature/themes-omarchy'
+      - name: Install Blood and the WebAssembly linker
+        if: github.ref == env.THEMED_REF
         env:
           BLOOD: 0.0.26
           BLOOD_SHA256: 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
-          BLOOD_CC: clang-18
         run: |
           sudo apt-get update -q
           sudo apt-get install -qy --no-install-recommends clang-18 lld
@@ -33,12 +35,19 @@ jobs:
           curl -fsSL --retry 3 "https://github.com/anomalyco/blood/releases/download/v$BLOOD/blood-$BLOOD-linux-x86_64.tar.gz" -o "$RUNNER_TEMP/blood.tgz"
           echo "$BLOOD_SHA256  $RUNNER_TEMP/blood.tgz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/blood.tgz" -C "$RUNNER_TEMP/blood"
-          export PATH="$RUNNER_TEMP/blood:$PATH"
-          (cd core && blood test)
-          ./build.sh app
-          node .github/starts.mjs google-chrome out/drip.html
+          echo "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
+      - name: Run core tests
+        if: github.ref == env.THEMED_REF
+        working-directory: core
+        run: blood test
+      - name: Build the app
+        if: github.ref == env.THEMED_REF
+        run: ./build.sh app
+      - name: Check the desktop and phone layouts
+        if: github.ref == env.THEMED_REF
+        run: node .github/starts.mjs google-chrome out/drip.html
       - name: Take the app from the latest release
-        if: github.ref != 'refs/heads/feature/themes-omarchy'
+        if: github.ref != env.THEMED_REF
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -49,7 +58,7 @@ jobs:
           grep ' [*]\?drip.html$' SHA256SUMS.txt | sha256sum -c -
       - name: Package the app and its licences
         run: |
-          mkdir -p site/licenses
+          mkdir site site/licenses
           cp out/drip.html site/index.html
           cp LICENSE NOTICE site/
           cp licenses/Apache-2.0.txt site/licenses/
