@@ -1,0 +1,38 @@
+drip
+====
+
+drip is under the MIT license, in LICENSE. The parts named below that came from others keep their own.
+
+`core/classic.blood` is a Blood version of parts of the FM engine "msfa" (Music Synthesizer for
+Android), as found in Dexed: https://github.com/asb2m10/dexed, in source/msfa.
+
+    Copyright 2012-2013 Google Inc.
+    Copyright 2016-2025 Pascal Gauthier.
+    Copyright 2019 Jean Pierre Cimalando.
+
+It is used under the Apache License, Version 2.0, in licenses/Apache-2.0.txt. It has been changed:
+rewritten in another language, put into drip's own voices and effects, and voices that would never
+fall silent now fade. Nothing was taken from the parts of Dexed under the GPL.
+
+The voices in `core/bank_fm.blood`, `core/bank_fm2.blood` and `core/bank_poly.blood` are the
+settings of the factory sounds of two keyboards from 1983 and 1984, written in drip's own form.
+The synthesizer that plays the poly voices, `core/poly.blood`, was written for drip and tuned by
+measuring the sound of KR-106 (https://github.com/kayrockscreenprinting/ultramaster_kr106). It
+holds no code from it.
+
+The first 44 voices in `core/bank_mono.blood` follow the patch sheets published with a mono
+synthesizer of the early seventies, written in drip's own form. Six of them were adjusted by hand:
+hi-hat, room snare, rez hit, destitution, sub bass and singing wind. The others were made for drip.
+The engine that plays them, `core/mono.blood`, was written for drip and holds no code from any
+other synthesizer.
+
+The sounds in `core/bank_wave.blood` were made for drip, after the kinds of sounds that the wave
+synthesizers of the late eighties made famous. The waves are worked out by `core/waves.blood`. None
+of them is a recording, and no settings, names or data were taken from any other instrument.
+
+The CLAP plugin is built with the headers of CLAP 1.2.6 (https://github.com/free-audio/clap),
+Copyright (c) 2021 Alexandre BIQUE, under the MIT license in plugin/clap/LICENSE.
+
+drip is not made, sponsored or approved by Yamaha, Roland, Korg, Moog Music, Akai, M-VAVE or any other
+maker of the instruments it can sound like or connect to. Their names belong to them, and are used
+only to say what drip works with or is not connected to.
