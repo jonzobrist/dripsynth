@@ -251,7 +251,7 @@ In a Linux browser with the File System Access API, open drip in its own tab and
 You need Blood 0.0.26. On Linux you also need a C compiler and the X11 headers, and on a Mac you need Xcode's command line tools.
 `./build.sh windows` and `./build.sh mac` build those plugins from Linux; the top of the script lists what they need.
 
-This fork serves the playable app from the root of the `gh-pages` branch. To update the site, build and test the app, then publish `out/drip.html` as `index.html` on that branch. Pushing source changes alone leaves the live version in place.
+Each push to `feature/themes-omarchy` starts the [web workflow](https://github.com/jonzobrist/dripsynth/actions/workflows/pages.yml). It runs the core tests, builds the app, checks the desktop and phone layouts in Chrome, then publishes to [GitHub Pages](https://jonzobrist.github.io/dripsynth/). If a check fails, the previous version stays live. The `gh-pages` branch is an archive of the first manual deployment.
 
 The `.github/workflows/build.yml` workflow builds and tests pushes to `main` on Windows, Mac and Linux. To make a release, set the number in `VERSION`, write what changed in `CHANGELOG.md`, then press **Run workflow** under Actions with **release** ticked, or push a tag such as `v1.0.0`.
 

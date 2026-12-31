@@ -1,36 +1,72 @@
-# Puts the app of the latest release on the web, at the repository's GitHub Pages address.
-# Runs after every release, or by hand. Pages has to be on: Settings, Pages, Source: GitHub Actions.
+# Publish the themed branch from source. Release builds still use their verified download.
 name: web
 
 on:
+  push:
+    branches: [feature/themes-omarchy]
   workflow_dispatch:
   workflow_call:
 
 permissions: {}
+concurrency: { group: pages, cancel-in-progress: false }
 
 jobs:
-  web:
+  build:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Test and build the themed app
+        if: github.ref == 'refs/heads/feature/themes-omarchy'
+        env:
+          BLOOD: 0.0.26
+          BLOOD_SHA256: 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
+          BLOOD_CC: clang-18
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends clang-18 lld
+          mkdir "$RUNNER_TEMP/blood"
+          curl -fsSL --retry 3 "https://github.com/anomalyco/blood/releases/download/v$BLOOD/blood-$BLOOD-linux-x86_64.tar.gz" -o "$RUNNER_TEMP/blood.tgz"
+          echo "$BLOOD_SHA256  $RUNNER_TEMP/blood.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/blood.tgz" -C "$RUNNER_TEMP/blood"
+          export PATH="$RUNNER_TEMP/blood:$PATH"
+          (cd core && blood test)
+          ./build.sh app
+          node .github/starts.mjs google-chrome out/drip.html
+      - name: Take the app from the latest release
+        if: github.ref != 'refs/heads/feature/themes-omarchy'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p out
+          cd out
+          gh release download --pattern drip.html --pattern SHA256SUMS.txt
+          grep ' [*]\?drip.html$' SHA256SUMS.txt | sha256sum -c -
+      - name: Package the app and its licences
+        run: |
+          mkdir -p site/licenses
+          cp out/drip.html site/index.html
+          cp LICENSE NOTICE site/
+          cp licenses/Apache-2.0.txt site/licenses/
+          sha256sum site/index.html
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with: { path: site }
+
+  deploy:
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.put.outputs.page_url }}
-    concurrency: { group: pages, cancel-in-progress: false }
     steps:
-      - name: Take the app from the latest release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          gh release download --pattern drip.html --pattern SHA256SUMS.txt
-          grep ' [*]\?drip.html$' SHA256SUMS.txt | sha256sum -c -
-          mkdir site
-          mv drip.html site/index.html
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with: { path: site }
       - id: put
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
